@@ -210,8 +210,8 @@ const MediaThumbGrid = memo(function MediaThumbGrid({
               <button
                 type="button"
                 onClick={() => onRemove(asset.id)}
-                className="neu-keycap shrink-0"
-                style={{ minHeight: 34, padding: "5px 8px", borderRadius: "var(--radius-sm)" }}
+                className="neu-keycap shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-2.5 sm:px-2 py-2 sm:py-[5px]"
+                style={{ borderRadius: "var(--radius-sm)" }}
                 aria-label={`${removeLabel} ${asset.fileName}`}
                 title={removeLabel}
               >
@@ -250,8 +250,7 @@ const MediaThumbGrid = memo(function MediaThumbGrid({
                 id={`room-cat-${asset.id}`}
                 value={asset.inferredCategory}
                 onChange={(e) => onCategoryChange(asset.id, e.target.value as RoomCategory)}
-                className="neu-input"
-                style={{ fontSize: 14 }}
+                className="neu-input text-base sm:text-sm"
               >
                 {ROOM_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -609,8 +608,8 @@ export function MediaConsole() {
 
           <button
             type="button"
-            className="neu-keycap shrink-0"
-            style={{ minHeight: 38, padding: "6px 14px" }}
+            className="neu-keycap shrink-0 min-h-[44px] sm:min-h-[38px]"
+            style={{ padding: "6px 14px" }}
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -685,7 +684,7 @@ export function MediaConsole() {
       )}
 
       {/* Property Details — Smart Paste Strip + 2 Focused Tabs inside ONE Card */}
-      <div className="neu-raised p-6 sm:p-7 space-y-5">
+      <div className="neu-raised p-4 sm:p-6 lg:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2
             className="font-display text-xl font-semibold m-0"
@@ -712,7 +711,7 @@ export function MediaConsole() {
               role="tab"
               aria-selected={detailsTab === "key-facts"}
               aria-controls="media-panel-key-facts"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               onClick={() => setDetailsTab("key-facts")}
             >
               <Sparkles size={15} strokeWidth={1.8} />
@@ -724,7 +723,7 @@ export function MediaConsole() {
               role="tab"
               aria-selected={detailsTab === "highlights-agent"}
               aria-controls="media-panel-highlights"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               onClick={() => setDetailsTab("highlights-agent")}
             >
               <SlidersHorizontal size={15} strokeWidth={1.8} />
@@ -797,11 +796,11 @@ export function MediaConsole() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="neu-keycap"
-                    style={{ minHeight: 38, padding: "6px 12px" }}
+                    className="neu-keycap min-h-[44px] sm:min-h-[38px]"
+                    style={{ padding: "6px 12px" }}
                     onClick={() => brochureInputRef.current?.click()}
                   >
                     <FileText size={15} strokeWidth={1.8} />
@@ -830,8 +829,8 @@ export function MediaConsole() {
                   {rawPaste && (
                     <button
                       type="button"
-                      className="neu-keycap"
-                      style={{ minHeight: 38, padding: "6px 12px" }}
+                      className="neu-keycap min-h-[44px] sm:min-h-[38px]"
+                      style={{ padding: "6px 12px" }}
                       onClick={() => setRawPaste("")}
                     >
                       {mCopy.clearBtn}
@@ -842,8 +841,8 @@ export function MediaConsole() {
                 <button
                   type="submit"
                   disabled={!rawPaste.trim()}
-                  className="neu-keycap-primary"
-                  style={{ minHeight: 40, padding: "8px 16px" }}
+                  className="neu-keycap-primary min-h-[44px] sm:min-h-[40px]"
+                  style={{ padding: "8px 16px" }}
                 >
                   {mCopy.extractBtn}
                 </button>
@@ -1152,8 +1151,8 @@ export function MediaConsole() {
                     </div>
                     <button
                       type="button"
-                      className="neu-keycap shrink-0"
-                      style={{ minHeight: 30, padding: "4px 8px" }}
+                      className="neu-keycap shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0"
+                      style={{ padding: "4px 8px" }}
                       onClick={() => setIsKprOpen(false)}
                       aria-label="Close calculator"
                     >
@@ -1170,8 +1169,8 @@ export function MediaConsole() {
                           <button
                             key={dp}
                             type="button"
-                            className="neu-keycap font-mono-tabular text-xs font-semibold"
-                            style={{ minHeight: 36, padding: "5px 10px" }}
+                            className="neu-keycap font-mono-tabular text-xs font-semibold min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0"
+                            style={{ padding: "5px 10px" }}
                             aria-pressed={kprDpPct === dp}
                             data-active={kprDpPct === dp}
                             onClick={() => setKprDpPct(dp)}
@@ -1193,8 +1192,8 @@ export function MediaConsole() {
                         min={0}
                         max={30}
                         step={0.1}
-                        className="neu-input font-mono-tabular"
-                        style={{ minHeight: 38, padding: "6px 12px", fontSize: 14 }}
+                        className="neu-input font-mono-tabular text-base sm:text-sm min-h-[44px] sm:min-h-[38px]"
+                        style={{ padding: "6px 12px" }}
                         value={displayedKprRate}
                         onChange={(e) => setKprRateDraft(e.target.value)}
                       />
@@ -1208,8 +1207,8 @@ export function MediaConsole() {
                           <button
                             key={yr}
                             type="button"
-                            className="neu-keycap font-mono-tabular text-xs font-semibold"
-                            style={{ minHeight: 36, padding: "5px 10px" }}
+                            className="neu-keycap font-mono-tabular text-xs font-semibold min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0"
+                            style={{ padding: "5px 10px" }}
                             aria-pressed={kprTenorYears === yr}
                             data-active={kprTenorYears === yr}
                             onClick={() => setKprTenorYears(yr)}
@@ -1246,8 +1245,8 @@ export function MediaConsole() {
 
                       <button
                         type="button"
-                        className="neu-keycap-primary shrink-0"
-                        style={{ minHeight: 40, padding: "8px 16px" }}
+                        className="neu-keycap-primary shrink-0 min-h-[44px] sm:min-h-[40px]"
+                        style={{ padding: "8px 16px" }}
                         onClick={() => {
                           updatePropertySpec({
                             installmentDisplay: kprResult.formattedInstallment,
@@ -1374,10 +1373,10 @@ export function MediaConsole() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 max-w-full min-w-0">
             {visionCostPillText && (
               <span
-                className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full"
+                className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full max-w-full break-words"
                 style={{
                   background: "var(--surface-recessed)",
                   color: "var(--ink-secondary)",
@@ -1389,8 +1388,8 @@ export function MediaConsole() {
             )}
             <button
               type="button"
-              className="neu-keycap shrink-0"
-              style={{ minHeight: 38, padding: "6px 14px" }}
+              className="neu-keycap min-h-[44px] sm:min-h-[38px] max-w-full"
+              style={{ padding: "6px 14px" }}
               disabled={project.assets.length === 0 || isRunningVision || Boolean(busyMessage)}
               onClick={() => {
                 setIsRunningVision(true);
@@ -1448,7 +1447,7 @@ export function MediaConsole() {
               aria-modal="true"
               aria-label={`Preview ${modalPreviewAsset.fileName}`}
               data-phase={previewModalMount.phase}
-              className={`${previewModalMount.phase === "open" ? "pointer-events-auto" : "pointer-events-none"} motion-modal w-[min(520px,calc(100vw-24px))] max-h-[90vh] overflow-y-auto neu-raised p-6 space-y-4`}
+              className={`${previewModalMount.phase === "open" ? "pointer-events-auto" : "pointer-events-none"} motion-modal w-[min(520px,calc(100vw-24px))] max-h-[90dvh] overflow-y-auto overscroll-contain neu-raised p-4 sm:p-6 space-y-4`}
               style={{ background: "var(--surface-raised)" }}
             >
               <div className="flex items-center justify-between gap-3">
@@ -1462,8 +1461,8 @@ export function MediaConsole() {
                 </div>
                 <button
                   type="button"
-                  className="neu-keycap"
-                  style={{ minHeight: 38, padding: "6px 10px" }}
+                  className="neu-keycap shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-0"
+                  style={{ padding: "6px 10px" }}
                   onClick={() => setPreviewAsset(null)}
                   aria-label="Close preview"
                 >
@@ -1490,7 +1489,7 @@ export function MediaConsole() {
               </div>
 
               {targetSceneId && !isStaticStudio && (
-                <div className="flex justify-end gap-3">
+                <div className="flex flex-wrap justify-end gap-3">
                   <button
                     type="button"
                     className="neu-keycap"

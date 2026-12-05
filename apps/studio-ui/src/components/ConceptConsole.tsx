@@ -130,7 +130,7 @@ export function ConceptConsole() {
       </header>
 
       {/* Section 1 — Instant Live Visual Theme */}
-      <div className="neu-raised p-6 sm:p-7 space-y-5">
+      <div className="neu-raised p-4 sm:p-6 lg:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2
@@ -153,8 +153,8 @@ export function ConceptConsole() {
 
           <button
             type="button"
-            className="neu-keycap shrink-0"
-            style={{ minHeight: 38, padding: "6px 14px" }}
+            className="neu-keycap min-h-[44px] sm:min-h-[38px] max-w-full"
+            style={{ padding: "6px 14px" }}
             onClick={() => setDrawer("brand-kit")}
           >
             <Palette size={15} strokeWidth={1.8} />
@@ -240,8 +240,8 @@ export function ConceptConsole() {
                 <button
                   key={grade}
                   type="button"
-                  className="neu-keycap text-sm"
-                  style={{ minHeight: 36, padding: "6px 14px" }}
+                  className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px]"
+                  style={{ padding: "6px 14px" }}
                   data-active={isSelected}
                   aria-pressed={isSelected}
                   title={copy.colorGrades[grade].desc}
@@ -280,8 +280,8 @@ export function ConceptConsole() {
                 <button
                   key={ratio}
                   type="button"
-                  className="neu-keycap text-sm"
-                  style={{ minHeight: 36, padding: "6px 14px" }}
+                  className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px]"
+                  style={{ padding: "6px 14px" }}
                   data-active={isSelected}
                   aria-pressed={isSelected}
                   onClick={() => setAspectRatio(ratio)}
@@ -295,7 +295,7 @@ export function ConceptConsole() {
       </div>
 
       {/* Section 2 — Storyboard & Script Generator */}
-      <form onSubmit={handleSubmit} className="neu-raised p-6 sm:p-7 space-y-6">
+      <form onSubmit={handleSubmit} className="neu-raised p-4 sm:p-6 lg:p-7 space-y-6">
         <div className="space-y-1">
           <h2
             className="font-display text-xl font-semibold m-0"
@@ -355,7 +355,7 @@ export function ConceptConsole() {
                 <button
                   key={sec}
                   type="button"
-                  className="neu-track-item font-mono-tabular"
+                  className="neu-track-item font-mono-tabular min-h-[44px] sm:min-h-[40px]"
                   aria-pressed={concept.targetSeconds === sec}
                   onClick={() => updateConcept({ targetSeconds: sec })}
                 >
@@ -406,7 +406,7 @@ export function ConceptConsole() {
             />
             <button
               type="button"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               aria-pressed={concept.mode === "ai"}
               onClick={() => updateConcept({ mode: "ai" })}
             >
@@ -415,7 +415,7 @@ export function ConceptConsole() {
             </button>
             <button
               type="button"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               aria-pressed={concept.mode === "script"}
               onClick={() => updateConcept({ mode: "script" })}
             >
@@ -425,7 +425,7 @@ export function ConceptConsole() {
           </div>
 
           <span
-            className="text-xs font-semibold inline-flex items-center gap-2 px-3 py-1.5 rounded-full"
+            className="text-xs font-semibold inline-flex items-center gap-2 px-3 py-1.5 rounded-full max-w-full"
             style={{
               background: "var(--surface-recessed)",
               color: "var(--ink-secondary)",
@@ -504,7 +504,7 @@ export function ConceptConsole() {
           >
             <span>{cCopy.tryNewAngleBtn}</span>
           </button>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 max-w-full min-w-0">
             {hasManualSceneEdits && (
               <button
                 type="button"
@@ -515,7 +515,7 @@ export function ConceptConsole() {
               </button>
             )}
             <span
-              className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full"
+              className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full max-w-full break-words"
               style={{
                 background: "var(--surface-recessed)",
                 color: "var(--ink-secondary)",
@@ -526,7 +526,7 @@ export function ConceptConsole() {
             <button
               type="submit"
               disabled={isBusy}
-              className="neu-keycap-primary shrink-0"
+              className="neu-keycap-primary max-w-full"
             >
               {isBusy ? (
                 <Loader2 size={17} className="animate-spin" />

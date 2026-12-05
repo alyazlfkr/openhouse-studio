@@ -12,6 +12,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Smartphone,
   Sparkles,
   Trash2,
   Upload,
@@ -19,7 +20,9 @@ import {
 import type { ProjectKind, ProjectSummary } from "@revs/shared-types";
 import { getUiCopy } from "../lib/i18n.ts";
 import { useSlidingTrackIndicator } from "../lib/motion.ts";
+import { usePwaStatus } from "../lib/pwa.ts";
 import { useStudioStore } from "../store/studio-store.ts";
+import { PwaInstallGuideModal } from "./PwaInstallGuideModal.tsx";
 import { OpenHouseEmblem } from "./TopDeckBar.tsx";
 
 function VideoReelStudioPreview() {
@@ -525,6 +528,10 @@ export function HomeLaunchpad() {
   const deleteProject = useStudioStore((s) => s.deleteProject);
   const importProjectBackup = useStudioStore((s) => s.importProjectBackup);
   const loadDemoProject = useStudioStore((s) => s.loadDemoProject);
+  const showToast = useStudioStore((s) => s.showToast);
+
+  const { canInstall, isInstalled, isIosSafari, promptInstall } = usePwaStatus();
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -585,41 +592,99 @@ export function HomeLaunchpad() {
     "PNG · JPG · 1-Page PDF",
   ];
 
+  const isId = uiLanguage === "id";
+  const showInstallCard = !isInstalled && (canInstall || isIosSafari);
+
+  const handleInstallClick = async () => {
+    if (canInstall) {
+      const outcome = await promptInstall();
+      if (outcome === "accepted") {
+        showToast(
+          "success",
+          isId
+            ? "OpenHouse Studio berhasil diinstal ke perangkat."
+            : "OpenHouse Studio installed to your device.",
+        );
+      }
+      return;
+    }
+    if (isIosSafari) {
+      setIosGuideOpen(true);
+    }
+  };
+
   return (
-    <main className="w-full px-6 xl:px-8 py-7 pb-14 space-y-8">
+    <main className="w-full px-3 sm:px-6 xl:px-8 py-5 sm:py-7 pb-14 space-y-7 sm:space-y-8">
       {/* Header Row */}
-      <header className="space-y-2">
-        <div className="inline-flex items-center gap-2.5">
-          <OpenHouseEmblem size={28} rounded="8px" svgSize={28} />
-          <span
-            className="text-xs font-semibold uppercase tracking-[0.14em]"
-            style={{ color: "var(--accent-ink-on-soft)" }}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2 min-w-0">
+          <div className="inline-flex items-center gap-2.5">
+            <OpenHouseEmblem size={28} rounded="8px" svgSize={28} />
+            <span
+              className="text-xs font-semibold uppercase tracking-[0.14em]"
+              style={{ color: "var(--accent-ink-on-soft)" }}
+            >
+              {copy.brandName} · {hCopy.eyebrow}
+            </span>
+          </div>
+          <h1
+            className="font-display text-3xl sm:text-4xl font-semibold leading-tight m-0"
+            style={{ color: "var(--ink-primary)" }}
           >
-            {copy.brandName} · {hCopy.eyebrow}
-          </span>
+            {hCopy.heading}
+          </h1>
+          <p
+            className="text-base max-w-3xl m-0 leading-relaxed"
+            style={{ color: "var(--ink-secondary)" }}
+          >
+            {hCopy.subtitle}
+          </p>
         </div>
-        <h1
-          className="font-display text-3xl sm:text-4xl font-semibold leading-tight m-0"
-          style={{ color: "var(--ink-primary)" }}
-        >
-          {hCopy.heading}
-        </h1>
-        <p
-          className="text-base max-w-3xl m-0 leading-relaxed"
-          style={{ color: "var(--ink-secondary)" }}
-        >
-          {hCopy.subtitle}
-        </p>
+
+        {showInstallCard && (
+          <div
+            className="neu-raised-sm px-3.5 py-2.5 flex items-center justify-between sm:justify-start gap-3 shrink-0 w-full sm:w-auto"
+            style={{ borderRadius: "var(--radius-md)" }}
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p
+                className="text-xs font-semibold m-0"
+                style={{ color: "var(--ink-primary)" }}
+              >
+                {isId ? "Pasang di Perangkat" : "Use like a native app"}
+              </p>
+              <p
+                className="text-xs m-0"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                {isId ? "Layar penuh · editor lokal offline" : "Fullscreen · offline local editor"}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="neu-keycap shrink-0 text-xs sm:text-sm font-semibold min-h-[44px] px-3.5 py-2"
+              style={{ borderRadius: "var(--radius-pill)" }}
+              onClick={() => void handleInstallClick()}
+            >
+              {canInstall ? (
+                <Download size={15} strokeWidth={2.1} style={{ color: "var(--accent-primary)" }} />
+              ) : (
+                <Smartphone size={15} strokeWidth={2.1} style={{ color: "var(--accent-primary)" }} />
+              )}
+              <span>{isId ? "Instal Aplikasi" : "Install App"}</span>
+            </button>
+          </div>
+        )}
       </header>
 
       {/* 3 Equal Tactile Hero Studio Cards */}
       <section
         aria-label="Creative Studios"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
       >
         {/* Card 1 — Video Reel Studio */}
         <div className="motion-item-enter flex" style={{ animationDelay: "0ms" }}>
-          <article className="neu-raised home-pillar-card flex-1 p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <article className="neu-raised home-pillar-card flex-1 p-4 sm:p-6 xl:p-7 flex flex-col justify-between gap-5 sm:gap-6">
           <div className="space-y-5">
             <VideoReelStudioPreview />
 
@@ -695,7 +760,7 @@ export function HomeLaunchpad() {
 
         {/* Card 2 — Carousel & E-Brochure Studio */}
         <div className="motion-item-enter flex" style={{ animationDelay: "55ms" }}>
-          <article className="neu-raised home-pillar-card flex-1 p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <article className="neu-raised home-pillar-card flex-1 p-4 sm:p-6 xl:p-7 flex flex-col justify-between gap-5 sm:gap-6">
           <div className="space-y-5">
             <CarouselStudioPreview />
 
@@ -770,8 +835,11 @@ export function HomeLaunchpad() {
         </div>
 
         {/* Card 3 — Single Flyer / Poster Studio */}
-        <div className="motion-item-enter flex" style={{ animationDelay: "110ms" }}>
-          <article className="neu-raised home-pillar-card flex-1 p-6 sm:p-7 flex flex-col justify-between gap-6">
+        <div
+          className="motion-item-enter flex md:col-span-2 lg:col-span-1"
+          style={{ animationDelay: "110ms" }}
+        >
+          <article className="neu-raised home-pillar-card flex-1 p-4 sm:p-6 xl:p-7 flex flex-col justify-between gap-5 sm:gap-6">
           <div className="space-y-5">
             <FlyerStudioPreview />
 
@@ -950,7 +1018,7 @@ export function HomeLaunchpad() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             ref={filterTrackRef}
-            className="neu-track neu-track--sliding"
+            className="neu-track neu-track--sliding oh-scroll-track"
             data-indicator-ready={filterIndicator.ready}
             role="group"
             aria-label={hCopy.projectsTitle}
@@ -971,8 +1039,7 @@ export function HomeLaunchpad() {
               <button
                 key={tab.id}
                 type="button"
-                className="neu-track-item text-xs font-semibold"
-                style={{ minHeight: 34, padding: "5px 12px" }}
+                className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1.5"
                 aria-pressed={kindFilter === tab.id}
                 onClick={() => setKindFilter(tab.id)}
               >
@@ -1175,8 +1242,7 @@ export function HomeLaunchpad() {
                       <div className="space-y-2">
                         <input
                           type="text"
-                          className="neu-input"
-                          style={{ minHeight: 40, padding: "6px 12px", fontSize: 14 }}
+                          className="neu-input text-base sm:text-sm min-h-[44px] sm:min-h-[40px] px-3 py-1.5"
                           value={draftName}
                           autoFocus
                           aria-label={pCopy.renameBtn}
@@ -1191,19 +1257,17 @@ export function HomeLaunchpad() {
                             }
                           }}
                         />
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <button
                             type="button"
-                            className="neu-keycap text-xs font-semibold"
-                            style={{ minHeight: 32, padding: "4px 10px" }}
+                            className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-3 py-1"
                             onClick={cancelRename}
                           >
                             <span>{pCopy.cancelBtn}</span>
                           </button>
                           <button
                             type="button"
-                            className="neu-keycap-primary text-xs font-semibold"
-                            style={{ minHeight: 32, padding: "4px 12px" }}
+                            className="neu-keycap-primary text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-3 py-1"
                             disabled={!draftName.trim()}
                             onClick={() => commitRename(summary.id)}
                           >
@@ -1224,8 +1288,7 @@ export function HomeLaunchpad() {
                           </h3>
                           <button
                             type="button"
-                            className="neu-keycap shrink-0"
-                            style={{ minHeight: 32, padding: "4px 8px" }}
+                            className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[32px] px-2 py-1"
                             onClick={() => startRename(summary.id, summary.name)}
                             title={pCopy.renameBtn}
                             aria-label={`${pCopy.renameBtn}: ${summary.name}`}
@@ -1256,8 +1319,7 @@ export function HomeLaunchpad() {
                   <div className="space-y-3">
                     <button
                       type="button"
-                      className="neu-keycap w-full text-sm font-semibold"
-                      style={{ minHeight: 42, padding: "8px 12px" }}
+                      className="neu-keycap w-full text-sm font-semibold min-h-[44px] sm:min-h-[42px] px-3 py-2"
                       onClick={() => void openProjectInWorkspace(summary.id, kind)}
                     >
                       {kind === "carousel" ? (
@@ -1280,14 +1342,13 @@ export function HomeLaunchpad() {
                     </button>
 
                     <div
-                      className="flex items-center justify-end gap-1.5 pt-2.5 border-t"
+                      className="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t"
                       style={{ borderColor: "var(--border-subtle)" }}
                     >
                       {kind !== "reel" && (
                         <button
                           type="button"
-                          className="neu-keycap"
-                          style={{ minHeight: 34, padding: "5px 9px" }}
+                          className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                           onClick={() => void duplicateProjectAsKind(summary.id, "reel")}
                           title={hCopy.duplicateAsReel}
                           aria-label={`${hCopy.duplicateAsReel}: ${summary.name}`}
@@ -1298,8 +1359,7 @@ export function HomeLaunchpad() {
                       {kind !== "carousel" && (
                         <button
                           type="button"
-                          className="neu-keycap"
-                          style={{ minHeight: 34, padding: "5px 9px" }}
+                          className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                           onClick={() => void duplicateProjectAsKind(summary.id, "carousel")}
                           title={hCopy.duplicateAsCarousel}
                           aria-label={`${hCopy.duplicateAsCarousel}: ${summary.name}`}
@@ -1310,8 +1370,7 @@ export function HomeLaunchpad() {
                       {kind !== "flyer" && (
                         <button
                           type="button"
-                          className="neu-keycap"
-                          style={{ minHeight: 34, padding: "5px 9px" }}
+                          className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                           onClick={() => void duplicateProjectAsKind(summary.id, "flyer")}
                           title={hCopy.duplicateAsFlyer}
                           aria-label={`${hCopy.duplicateAsFlyer}: ${summary.name}`}
@@ -1321,8 +1380,7 @@ export function HomeLaunchpad() {
                       )}
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 9px" }}
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         onClick={() => void duplicateProject(summary.id)}
                         title={pCopy.duplicateBtn}
                         aria-label={`${pCopy.duplicateBtn}: ${summary.name}`}
@@ -1331,8 +1389,7 @@ export function HomeLaunchpad() {
                       </button>
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 9px" }}
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         onClick={() => void exportProjectBackup(summary.id)}
                         title={pCopy.exportJsonBtn}
                         aria-label={`${pCopy.exportJsonBtn}: ${summary.name}`}
@@ -1341,11 +1398,9 @@ export function HomeLaunchpad() {
                       </button>
                       <button
                         type="button"
-                        className="neu-keycap"
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         disabled={projects.length <= 1 || isCurrent}
                         style={{
-                          minHeight: 34,
-                          padding: "5px 9px",
                           color: "var(--led-danger)",
                         }}
                         onClick={() => void deleteProject(summary.id)}
@@ -1362,6 +1417,12 @@ export function HomeLaunchpad() {
           </div>
         )}
       </section>
+
+      <PwaInstallGuideModal
+        open={iosGuideOpen}
+        onClose={() => setIosGuideOpen(false)}
+        uiLanguage={uiLanguage}
+      />
     </main>
   );
 }

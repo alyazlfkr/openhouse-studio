@@ -51,6 +51,7 @@ import {
   type ProjectState,
   type ProjectSummary,
   type PropertySpec,
+  type ReelExportQuality,
   type RoomCategory,
   type SafeZonePlatform,
   type Scene,
@@ -73,6 +74,12 @@ import { create } from "zustand";
 import { getBgmTrackById } from "../../../../assets/bgm/catalog.ts";
 import { DEMO_VILLA_SPEC } from "../../../../assets/demo-project/demo-villa.ts";
 import { getUiCopy, type UiLanguage } from "../lib/i18n.ts";
+import {
+  acquireScreenWakeLock,
+  shareFilesWithFallback,
+  type ScreenWakeLockHandle,
+  type ShareFilesOutcome,
+} from "../lib/pwa.ts";
 import {
   createCleanDemoVillaProject,
   deriveProjectMeta,
@@ -1625,12 +1632,19 @@ export interface StudioStoreState {
   updateCaptionCue: (cueId: string, patch: Partial<CaptionCue>) => void;
   updateSocialCaption: (captionText: string, hashtags?: string[]) => void;
   startExport: (
-    options: Omit<ExportOptions, "outputDir"> & { outputDir?: string },
+    options: Omit<ExportOptions, "outputDir"> & {
+      outputDir?: string;
+      quality?: ReelExportQuality;
+    },
   ) => Promise<void>;
   cancelExport: () => void;
   downloadExportFile: (file: BrowserExportFile) => void;
   downloadAllExportFiles: () => void;
   downloadAllExportZip: () => Promise<void>;
+  shareExportFiles: (
+    files: readonly BrowserExportFile[],
+    options?: { title?: string; text?: string },
+  ) => Promise<ShareFilesOutcome>;
 }
 
 let toastCounter = 1;
@@ -6071,7 +6085,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
             ? "Mengemas semua slide carousel & PDF (.zip)..."
             : "Packaging all carousel slides & PDF (.zip)...",
       );
+      let wakeLock: ScreenWakeLockHandle | null = null;
       try {
+        wakeLock = await acquireScreenWakeLock();
         const result = await studioBridge.exportCarouselQuickPack(project, kind);
         if (get().activeProject.id !== originProjectId) return;
         get().showToast(
@@ -6096,6 +6112,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           );
         }
       } finally {
+        if (wakeLock) {
+          await wakeLock.release().catch(() => undefined);
+        }
         inFlightActions.delete("exportCarouselQuick");
         clearBusy(busyToken);
       }
@@ -6126,7 +6145,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           : "Rendering carousel slides & PDF pack...",
       );
 
+      let wakeLock: ScreenWakeLockHandle | null = null;
       try {
+        wakeLock = await acquireScreenWakeLock();
         const result = await renderCarouselExportFiles({
           project,
           include4x5: options.include4x5,
@@ -6159,6 +6180,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
         }
         return [];
       } finally {
+        if (wakeLock) {
+          await wakeLock.release().catch(() => undefined);
+        }
         inFlightActions.delete("exportCarouselBundle");
         set({ isExporting: false });
         clearBusy(busyToken);
@@ -6304,7 +6328,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           : "Rendering single flyer poster pack...",
       );
 
+      let wakeLock: ScreenWakeLockHandle | null = null;
       try {
+        wakeLock = await acquireScreenWakeLock();
         const result = await renderFlyerExportFiles({
           project,
           includePng,
@@ -6352,6 +6378,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
         }
         return [];
       } finally {
+        if (wakeLock) {
+          await wakeLock.release().catch(() => undefined);
+        }
         inFlightActions.delete("exportFlyerBundle");
         set({ isExportingFlyer: false });
         clearBusy(busyToken);
@@ -6381,7 +6410,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
               : "Rendering JPG poster...",
       );
 
+      let wakeLock: ScreenWakeLockHandle | null = null;
       try {
+        wakeLock = await acquireScreenWakeLock();
         const result = await renderFlyerExportFiles({
           project,
           includePng: kind === "png",
@@ -6427,6 +6458,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           );
         }
       } finally {
+        if (wakeLock) {
+          await wakeLock.release().catch(() => undefined);
+        }
         inFlightActions.delete("exportFlyerQuick");
         set({ isExportingFlyer: false });
         clearBusy(busyToken);
@@ -6594,10 +6628,16 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
         },
       });
 
+      let wakeLock: ScreenWakeLockHandle | null = null;
       try {
+        wakeLock = await acquireScreenWakeLock();
+        const quality: ReelExportQuality = options.quality ?? "1080p";
         const bundle = await studioBridge.exportBundle({
           project,
-          options,
+          options: {
+            ...options,
+            quality,
+          },
           signal: activeExportAbort.signal,
           onProgress: (event) => {
             if (get().activeProject.id === originProjectId) {
@@ -6656,6 +6696,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           get().showToast(isCancelled ? "info" : "error", msg);
         }
       } finally {
+        if (wakeLock) {
+          await wakeLock.release().catch(() => undefined);
+        }
         inFlightActions.delete("startExport");
         activeExportAbort = null;
         set({ isExporting: false });
@@ -6727,6 +6770,40 @@ export const useStudioStore = create<StudioStoreState>((set, get) => {
           err instanceof Error ? err.message : copy.toasts.zipError,
         );
       }
+    },
+
+    async shareExportFiles(files, options) {
+      const copy = getUiCopy(get().uiLanguage);
+      if (files.length === 0) {
+        return "unsupported";
+      }
+      if (typeof File === "undefined") {
+        get().showToast("info", copy.export.shareUnsupportedToast);
+        return "unsupported";
+      }
+
+      const fileObjs = files.map(
+        (f) =>
+          new File([f.blob], f.fileName, {
+            type: f.mimeType || f.blob.type || "application/octet-stream",
+          }),
+      );
+      const title = options?.title?.trim() || undefined;
+      const text = options?.text?.trim() || undefined;
+      const outcome = await shareFilesWithFallback({
+        files: fileObjs,
+        ...(title ? { title } : {}),
+        ...(text ? { text } : {}),
+      });
+
+      if (outcome === "shared") {
+        get().showToast("success", copy.export.sharedToast);
+      } else if (outcome === "unsupported") {
+        get().showToast("info", copy.export.shareUnsupportedToast);
+      } else if (outcome === "error") {
+        get().showToast("warning", copy.export.shareFailedToast);
+      }
+      return outcome;
     },
   };
 });

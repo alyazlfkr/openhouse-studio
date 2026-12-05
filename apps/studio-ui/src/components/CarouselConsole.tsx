@@ -21,6 +21,7 @@ import {
   QrCode,
   RefreshCw,
   RotateCcw,
+  Share2,
   Trash2,
   Type,
   UserCheck,
@@ -48,10 +49,17 @@ import {
 } from "@revs/shared-types";
 import { formatFileSize, getUiCopy } from "../lib/i18n.ts";
 import { useSlidingTrackIndicator } from "../lib/motion.ts";
+import { canNativeShareFiles } from "../lib/pwa.ts";
 import {
   ensureProjectCarouselDeck,
   useStudioStore,
 } from "../store/studio-store.ts";
+
+function buildShareProbeFile(file: { fileName: string; mimeType: string; blob: Blob }): File {
+  return new File([new Uint8Array(1)], file.fileName, {
+    type: file.mimeType || file.blob.type || "application/octet-stream",
+  });
+}
 
 type CarouselInspectorTab = "copy" | "photo";
 
@@ -740,6 +748,7 @@ export function CarouselConsole() {
   const exportCarouselBundle = useStudioStore((s) => s.exportCarouselBundle);
   const downloadCarouselZip = useStudioStore((s) => s.downloadCarouselZip);
   const downloadExportFile = useStudioStore((s) => s.downloadExportFile);
+  const shareExportFiles = useStudioStore((s) => s.shareExportFiles);
   const updateSocialCaption = useStudioStore((s) => s.updateSocialCaption);
   const updateBrandKit = useStudioStore((s) => s.updateBrandKit);
   const setDrawer = useStudioStore((s) => s.setDrawer);
@@ -966,6 +975,26 @@ export function CarouselConsole() {
   ]
     .filter(Boolean)
     .join("\n\n");
+  const shareTitle = project.name || project.propertySpec.title || copy.brandName;
+  const shareText = fullCaptionCopy || undefined;
+
+  const { shareableCarouselFileNames, canShareAllCarouselFiles } = useMemo(() => {
+    const supported = new Set<string>();
+    if (typeof File === "undefined" || lastCarouselFiles.length === 0) {
+      return { shareableCarouselFileNames: supported, canShareAllCarouselFiles: false };
+    }
+    const probes = lastCarouselFiles.map((file) => {
+      const probe = buildShareProbeFile(file);
+      if (canNativeShareFiles([probe])) {
+        supported.add(file.fileName);
+      }
+      return probe;
+    });
+    return {
+      shareableCarouselFileNames: supported,
+      canShareAllCarouselFiles: canNativeShareFiles(probes),
+    };
+  }, [lastCarouselFiles]);
 
   const handleCopyCaption = async () => {
     try {
@@ -1023,7 +1052,7 @@ export function CarouselConsole() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               className="neu-keycap"
@@ -1046,7 +1075,7 @@ export function CarouselConsole() {
         </header>
 
         {/* Main Carousel Export Pack Card */}
-        <div className="neu-raised p-6 sm:p-7 space-y-6">
+        <div className="neu-raised p-4 sm:p-6 space-y-6">
           {/* Pre-Flight Summary Bar */}
           <div
             className="grid grid-cols-2 xl:grid-cols-4 gap-3 pb-6 border-b"
@@ -1346,10 +1375,10 @@ export function CarouselConsole() {
 
         {/* Rendered Carousel Downloads Panel */}
         {lastCarouselFiles.length > 0 && (
-          <div className="neu-raised p-6 sm:p-7 space-y-5">
+          <div className="neu-raised p-4 sm:p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="neu-led neu-led--ready" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="neu-led neu-led--ready shrink-0" aria-hidden="true" />
                 <h2
                   className="font-display text-xl font-semibold m-0"
                   style={{ color: "var(--ink-primary)" }}
@@ -1358,28 +1387,48 @@ export function CarouselConsole() {
                 </h2>
               </div>
 
-              <button
-                type="button"
-                className="neu-keycap-primary"
-                disabled={isBusy}
-                onClick={() => void downloadCarouselZip()}
-              >
-                <Package size={16} strokeWidth={2} />
-                <span>{cCopy.downloadCarouselZipBtn}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {canShareAllCarouselFiles && (
+                  <button
+                    type="button"
+                    className="neu-keycap min-h-[44px] sm:min-h-[36px]"
+                    disabled={isBusy}
+                    title={eCopy.shareFileTooltip}
+                    onClick={() =>
+                      void shareExportFiles(lastCarouselFiles, {
+                        title: shareTitle,
+                        text: shareText,
+                      })
+                    }
+                  >
+                    <Share2 size={15} strokeWidth={2} />
+                    <span>{eCopy.shareAllBtn}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="neu-keycap-primary min-h-[44px] sm:min-h-[36px]"
+                  disabled={isBusy}
+                  onClick={() => void downloadCarouselZip()}
+                >
+                  <Package size={16} strokeWidth={2} />
+                  <span>{cCopy.downloadCarouselZipBtn}</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {lastCarouselFiles.map((file, idx) => (
                 <div
                   key={file.fileName}
-                  className="neu-raised-sm motion-item-enter p-3.5 flex items-center justify-between gap-3"
+                  className="neu-raised-sm motion-item-enter p-3.5 flex flex-wrap items-center justify-between gap-3"
                   style={{
                     borderRadius: "var(--radius-md)",
                     animationDelay: `${Math.min(idx, 10) * 35}ms`,
                   }}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     {file.variant === "carousel-pdf" ||
                     file.fileName.toLowerCase().endsWith(".pdf") ? (
                       <FileText
@@ -1411,15 +1460,34 @@ export function CarouselConsole() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="neu-keycap shrink-0"
-                    style={{ minHeight: 36, padding: "6px 12px" }}
-                    onClick={() => downloadExportFile(file)}
-                  >
-                    <Download size={14} strokeWidth={2} />
-                    <span>{eCopy.saveBtn}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {shareableCarouselFileNames.has(file.fileName) && (
+                      <button
+                        type="button"
+                        className="neu-keycap min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                        title={eCopy.shareFileTooltip}
+                        aria-label={`${eCopy.shareBtn} ${file.fileName}`}
+                        onClick={() =>
+                          void shareExportFiles([file], {
+                            title: shareTitle,
+                            text: shareText,
+                          })
+                        }
+                      >
+                        <Share2 size={14} strokeWidth={2} />
+                        <span>{eCopy.shareBtn}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="neu-keycap min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                      onClick={() => downloadExportFile(file)}
+                    >
+                      <Download size={14} strokeWidth={2} />
+                      <span>{eCopy.saveBtn}</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1427,7 +1495,7 @@ export function CarouselConsole() {
         )}
 
         {/* Ready-to-Paste Social Caption & Hashtags Card */}
-        <div className="neu-raised p-6 sm:p-7 space-y-5">
+        <div className="neu-raised p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2
               className="font-display text-xl font-semibold m-0"
@@ -1512,7 +1580,7 @@ export function CarouselConsole() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             className="neu-keycap"
@@ -2464,7 +2532,7 @@ export function CarouselConsole() {
                       <span className="neu-label">
                         {cCopy.specPairsLabel} ({effectiveSpecPairs.length}/6)
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -2472,7 +2540,7 @@ export function CarouselConsole() {
                               specPairs: undefined,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 min-h-[44px] sm:min-h-0 rounded-[9px] cursor-pointer border transition-colors hover:bg-white"
                           style={{
                             background: "var(--surface-raised)",
                             borderColor: "var(--border-subtle)",
@@ -2493,7 +2561,7 @@ export function CarouselConsole() {
                               ],
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 min-h-[44px] sm:min-h-0 rounded-[9px] cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
                           style={{
                             background: "var(--accent-soft)",
                             borderColor: "rgba(217, 78, 40, 0.34)",
@@ -2510,7 +2578,7 @@ export function CarouselConsole() {
                       {effectiveSpecPairs.map((pair, rowIdx) => (
                         <div
                           key={`carousel-spec-${rowIdx}`}
-                          className="motion-item-enter grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2"
+                          className="motion-item-enter grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2"
                         >
                           <input
                             type="text"
@@ -2960,12 +3028,11 @@ export function CarouselConsole() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {activeSlide.secondaryAssetIds !== undefined && (
                             <button
                               type="button"
-                              className="neu-keycap text-xs font-semibold"
-                              style={{ minHeight: 30, padding: "4px 10px" }}
+                              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                               onClick={() =>
                                 updateCarouselSlide(activeSlide.id, {
                                   secondaryAssetIds: undefined,
@@ -2979,8 +3046,7 @@ export function CarouselConsole() {
                           {displayedSecondaryIds.length > 0 && (
                             <button
                               type="button"
-                              className="neu-keycap text-xs font-semibold"
-                              style={{ minHeight: 30, padding: "4px 10px" }}
+                              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                               onClick={() =>
                                 updateCarouselSlide(activeSlide.id, {
                                   secondaryAssetIds: [],
@@ -3082,8 +3148,7 @@ export function CarouselConsole() {
                     <button
                       key={opt.id}
                       type="button"
-                      className="neu-track-item text-xs font-semibold"
-                      style={{ minHeight: 34, padding: "5px 12px" }}
+                      className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1.5"
                       aria-pressed={effectiveFitMode === opt.id}
                       onClick={() =>
                         updateCarouselSlide(activeSlide.id, { fitMode: opt.id })
@@ -3111,7 +3176,7 @@ export function CarouselConsole() {
                     <span className="neu-label">{cCopy.focalPickerLabel}</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className="font-mono-tabular text-xs font-semibold px-2.5 py-1 rounded-full"
                       style={{
@@ -3124,8 +3189,7 @@ export function CarouselConsole() {
                     </span>
                     <button
                       type="button"
-                      className="neu-keycap text-xs font-semibold"
-                      style={{ minHeight: 30, padding: "4px 10px" }}
+                      className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                       onClick={() =>
                         updateCarouselSlide(
                           photoTargetSlideId ?? activeSlide.id,
@@ -3146,8 +3210,7 @@ export function CarouselConsole() {
                     role="application"
                     tabIndex={0}
                     aria-label={cCopy.focalPickerLabel}
-                    className="focal-picker-box aspect-[16/10] shrink-0"
-                    style={{ height: 176, maxWidth: "100%" }}
+                    className="focal-picker-box aspect-[16/10] w-full max-w-[280px]"
                     onPointerDown={(e) => {
                       if (e.button !== 0) return;
                       isDraggingFocalRef.current = true;

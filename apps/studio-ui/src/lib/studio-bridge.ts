@@ -50,6 +50,7 @@ import {
   ProjectStateSchema,
   VoiceSynthesisResultSchema,
   createDefaultBrandKit,
+  isReelExportQuality,
   type BrandKit,
   type CreativeArchetype,
   type CreativePlanResult,
@@ -66,6 +67,7 @@ import {
   type ProjectState,
   type ProjectSummary,
   type PropertySpec,
+  type ReelExportQuality,
   type Scene,
   type VoiceConfig,
   type VoiceSynthesisResult,
@@ -969,7 +971,10 @@ export interface StudioBridge {
   }): Promise<VoiceSynthesisResult>;
   exportBundle(input: {
     project: ProjectState;
-    options: Omit<ExportOptions, "outputDir"> & { outputDir?: string };
+    options: Omit<ExportOptions, "outputDir"> & {
+      outputDir?: string;
+      quality?: ReelExportQuality;
+    };
     signal?: AbortSignal;
     onProgress: (event: ExportProgressEvent) => void;
   }): Promise<BrowserExportBundle>;
@@ -1628,6 +1633,9 @@ export function createStudioBridge(customStore?: BrowserProjectStore): StudioBri
 
     async exportBundle({ project, options, signal, onProgress }): Promise<BrowserExportBundle> {
       const bgmTrack = project.customBgmTrack ?? getBgmTrackById(project.bgmTrackId);
+      const quality: ReelExportQuality = isReelExportQuality(options.quality)
+        ? options.quality
+        : "1080p";
 
       // In headless Node/Vitest environments where neither WebCodecs nor DOM MediaRecorder exist,
       // package a verifiable caption/manifest bundle cleanly so store workflow tests pass deterministically.
@@ -1807,6 +1815,7 @@ export function createStudioBridge(customStore?: BrowserProjectStore): StudioBri
           ...(flyer9x16Jpg ? { flyer9x16JpgPath: flyer9x16Jpg.fileName } : {}),
           ...(flyerPdf ? { flyerPdfPath: flyerPdf.fileName } : {}),
           encoderUsed: "headless-test-muxer",
+          quality,
           durationMs: totalDurationMs,
           verified: files.length > 0 && files.every((f) => f.byteLength > 0),
         };
@@ -1842,7 +1851,10 @@ export function createStudioBridge(customStore?: BrowserProjectStore): StudioBri
 
       return exportProjectBundleInBrowser({
         project,
-        options,
+        options: {
+          ...options,
+          quality,
+        },
         bgmTrack,
         signal,
         onProgress,

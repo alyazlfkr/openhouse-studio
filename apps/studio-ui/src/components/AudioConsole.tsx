@@ -356,8 +356,8 @@ export function AudioConsole() {
             type="button"
             disabled={isBusy}
             onClick={() => void generateVoiceover()}
-            className="neu-keycap-primary shrink-0"
-            style={{ minHeight: 40, padding: "8px 16px" }}
+            className="neu-keycap-primary max-w-full min-h-[44px] sm:min-h-[40px]"
+            style={{ padding: "8px 16px" }}
           >
             {isBusy ? (
               <Loader2 size={15} className="animate-spin" />
@@ -370,7 +370,7 @@ export function AudioConsole() {
       )}
 
       {/* Card 1 — Narrator Voice with Segmented Source Switch */}
-      <div className="neu-raised p-5 sm:p-7 space-y-6">
+      <div className="neu-raised p-4 sm:p-6 lg:p-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -408,7 +408,7 @@ export function AudioConsole() {
 
           <div
             ref={voiceSourceTrackRef}
-            className="neu-track neu-track--sliding flex-nowrap shrink-0"
+            className="neu-track neu-track--sliding flex-nowrap max-w-full overflow-x-auto"
             data-indicator-ready={voiceSourceIndicator.ready}
             role="tablist"
             aria-label={aCopy.voiceEngineLabel}
@@ -424,7 +424,7 @@ export function AudioConsole() {
               role="tab"
               aria-selected={voiceSource === "ai"}
               aria-controls="audio-panel-ai"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               onClick={() => setVoiceSource("ai")}
             >
               <Sparkles size={15} strokeWidth={1.9} />
@@ -436,7 +436,7 @@ export function AudioConsole() {
               role="tab"
               aria-selected={voiceSource === "custom"}
               aria-controls="audio-panel-custom"
-              className="neu-track-item"
+              className="neu-track-item min-h-[44px] sm:min-h-[40px] px-3 sm:px-4"
               onClick={() => setVoiceSource("custom")}
             >
               <Mic size={15} strokeWidth={1.9} />
@@ -458,7 +458,7 @@ export function AudioConsole() {
               <span className="neu-label">{aCopy.voiceEngineLabel}</span>
               <div
                 ref={voiceEngineTrackRef}
-                className="neu-track neu-track--sliding flex-nowrap"
+                className="neu-track neu-track--sliding flex-nowrap max-w-full overflow-x-auto"
                 data-indicator-ready={voiceEngineIndicator.ready}
                 role="group"
                 aria-label={aCopy.voiceEngineLabel}
@@ -494,8 +494,8 @@ export function AudioConsole() {
                   <button
                     key={eng.id}
                     type="button"
-                    className="neu-track-item text-xs font-semibold"
-                    style={{ minHeight: 36, padding: "6px 12px", gap: 6 }}
+                    className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[36px]"
+                    style={{ padding: "6px 12px", gap: 6 }}
                     aria-pressed={activeVoiceEngine === eng.id}
                     onClick={() => handleSelectVoiceEngine(eng.id)}
                   >
@@ -569,8 +569,8 @@ export function AudioConsole() {
                         </span>
                         <button
                           type="button"
-                          className="neu-keycap"
-                          style={{ minHeight: 36, padding: "6px 12px" }}
+                          className="neu-keycap min-h-[44px] sm:min-h-[36px]"
+                          style={{ padding: "6px 12px" }}
                           onClick={() => previewVoiceSample(preset.voiceName)}
                         >
                           <Volume2 size={14} />
@@ -594,14 +594,13 @@ export function AudioConsole() {
             {activeVoiceEngine === "elevenlabs" && (
               <div key="elevenlabs" className="space-y-4 motion-panel-soft">
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div className="neu-field min-w-[240px] flex-1 max-w-[380px]">
+                  <div className="neu-field min-w-0 w-full sm:min-w-[240px] flex-1 max-w-[380px]">
                     <label htmlFor="audio-eleven-model" className="neu-label">
                       {aCopy.voiceModelLabel}
                     </label>
                     <select
                       id="audio-eleven-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.elevenlabsModel}
                       onChange={(e) => {
                         const nextModel = e.target.value;
@@ -617,15 +616,14 @@ export function AudioConsole() {
                     </select>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
                     {elevenLabsQuota && (
                       <button
                         type="button"
-                        className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full border-0 cursor-pointer inline-flex items-center gap-1.5"
+                        className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full border-0 cursor-pointer inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px]"
                         style={{
                           background: "var(--accent-soft)",
                           color: "var(--accent-ink-on-soft)",
-                          minHeight: 36,
                         }}
                         title={`${aCopy.quotaRemainingPrefix} ${elevenLabsQuota.remainingCredits.toLocaleString()} / ${elevenLabsQuota.characterLimit.toLocaleString()} ${aiCopy.costCreditsUnit}`}
                         onClick={() => void refreshElevenLabsQuota()}
@@ -742,8 +740,8 @@ export function AudioConsole() {
                           </span>
                           <button
                             type="button"
-                            className="neu-keycap shrink-0 text-xs font-semibold"
-                            style={{ minHeight: 34, padding: "5px 10px" }}
+                            className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[34px]"
+                            style={{ padding: "5px 10px" }}
                             aria-pressed={isPreviewing}
                             onClick={() => previewVoiceSample(voice.name, voice.previewUrl)}
                           >
@@ -761,14 +759,13 @@ export function AudioConsole() {
             {activeVoiceEngine === "openai" && (
               <div key="openai" className="space-y-4 motion-panel-soft">
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div className="neu-field min-w-[240px] flex-1 max-w-[380px]">
+                  <div className="neu-field min-w-0 w-full sm:min-w-[240px] flex-1 max-w-[380px]">
                     <label htmlFor="audio-openai-tts-model" className="neu-label">
                       {aCopy.voiceModelLabel}
                     </label>
                     <select
                       id="audio-openai-tts-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.openaiTtsModel}
                       onChange={(e) => {
                         const nextModel = e.target.value;
@@ -787,7 +784,7 @@ export function AudioConsole() {
                   {!byok.openaiApiKey && (
                     <button
                       type="button"
-                      className="neu-keycap text-sm shrink-0"
+                      className="neu-keycap text-sm max-w-full"
                       style={{ minHeight: 46 }}
                       onClick={() => setDrawer("gemini-api")}
                     >
@@ -858,8 +855,8 @@ export function AudioConsole() {
                     <button
                       key={toneId}
                       type="button"
-                      className="neu-track-item flex-auto px-3 text-sm whitespace-nowrap"
-                      style={{ minHeight: 38, padding: "6px 12px" }}
+                      className="neu-track-item flex-auto px-3 text-sm whitespace-nowrap min-h-[44px] sm:min-h-[38px]"
+                      style={{ padding: "6px 12px" }}
                       aria-pressed={voiceTone === toneId}
                       onClick={() => setVoiceTone(toneId)}
                     >
@@ -895,9 +892,9 @@ export function AudioConsole() {
               <p className="text-sm m-0" style={{ color: "var(--ink-secondary)" }}>
                 {activeEngineHasKey ? activeEngineConnectedLabel : aCopy.connectProviderPrompt}
               </p>
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 max-w-full min-w-0">
                 <span
-                  className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full"
+                  className="font-mono-tabular text-xs font-semibold px-3 py-1.5 rounded-full max-w-full break-words"
                   style={{
                     background: "var(--surface-recessed)",
                     color: "var(--ink-secondary)",
@@ -909,7 +906,7 @@ export function AudioConsole() {
                   type="button"
                   disabled={isBusy}
                   onClick={() => void generateVoiceover()}
-                  className="neu-keycap-primary shrink-0"
+                  className="neu-keycap-primary max-w-full"
                 >
                   {isBusy ? (
                     <Loader2 size={17} className="animate-spin" />
@@ -971,7 +968,7 @@ export function AudioConsole() {
                   {pronunciationRules.map((rule, idx) => (
                     <span
                       key={`${rule.from}-${idx}`}
-                      className="neu-raised-sm inline-flex items-center gap-2 px-3.5 py-1.5 text-sm"
+                      className="neu-raised-sm inline-flex items-center gap-1.5 sm:gap-2 pl-3.5 pr-1 sm:px-3.5 py-0.5 sm:py-1.5 text-sm max-w-full"
                       style={{ borderRadius: "var(--radius-pill)" }}
                     >
                       <span className="font-semibold">{rule.from}</span>
@@ -980,7 +977,7 @@ export function AudioConsole() {
                       <button
                         type="button"
                         onClick={() => removePronunciationRule(idx)}
-                        className="bg-transparent border-0 p-0.5 cursor-pointer"
+                        className="bg-transparent border-0 p-0 cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-full shrink-0"
                         aria-label={`${isId ? "Hapus aturan" : "Remove rule"} ${rule.from}`}
                         style={{ color: "var(--ink-secondary)" }}
                       >
@@ -1118,7 +1115,7 @@ export function AudioConsole() {
       </div>
 
       {/* Card 2 — Music & Sound Mix */}
-      <div className="neu-raised p-5 sm:p-7 space-y-6">
+      <div className="neu-raised p-4 sm:p-6 lg:p-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h2
@@ -1193,8 +1190,8 @@ export function AudioConsole() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                className="neu-keycap"
-                style={{ minHeight: 40, padding: "8px 12px" }}
+                className="neu-keycap min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0"
+                style={{ padding: "8px 12px" }}
                 onClick={() => void previewBgmTrack(project.customBgmTrack!.id)}
                 aria-label={
                   previewingTrackId === project.customBgmTrack.id
@@ -1210,8 +1207,8 @@ export function AudioConsole() {
               </button>
               <button
                 type="button"
-                className="neu-keycap text-sm"
-                style={{ minHeight: 40, padding: "8px 14px" }}
+                className="neu-keycap text-sm min-h-[44px] sm:min-h-[40px]"
+                style={{ padding: "8px 14px" }}
                 onClick={() => clearCustomBgm()}
               >
                 <Trash2 size={15} />
@@ -1289,8 +1286,8 @@ export function AudioConsole() {
 
                 <button
                   type="button"
-                  className="neu-keycap shrink-0"
-                  style={{ minHeight: 40, padding: "8px 12px" }}
+                  className="neu-keycap shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0"
+                  style={{ padding: "8px 12px" }}
                   onClick={() => void previewBgmTrack(track.id)}
                   aria-label={
                     isPreviewing
@@ -1352,7 +1349,7 @@ export function AudioConsole() {
             <span className="neu-label block">{aCopy.sfxTitle}</span>
             <div
               ref={sfxTrackRef}
-              className="neu-track neu-track--sliding flex-nowrap"
+              className="neu-track neu-track--sliding flex-nowrap max-w-full overflow-x-auto"
               data-indicator-ready={sfxIndicator.ready}
               role="group"
               aria-label={aCopy.sfxTitle}
@@ -1366,8 +1363,8 @@ export function AudioConsole() {
                 <button
                   key={presetId}
                   type="button"
-                  className="neu-track-item text-sm"
-                  style={{ minWidth: 72, minHeight: 38, padding: "6px 12px" }}
+                  className="neu-track-item text-sm min-h-[44px] sm:min-h-[38px]"
+                  style={{ minWidth: 72, padding: "6px 12px" }}
                   aria-pressed={(project.soundFxPreset ?? "subtle") === presetId}
                   onClick={() => setSoundFxPreset(presetId)}
                 >

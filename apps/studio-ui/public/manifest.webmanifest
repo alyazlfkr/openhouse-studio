@@ -1,0 +1,39 @@
+{
+  "id": "./",
+  "name": "OpenHouse Studio",
+  "short_name": "OpenHouse",
+  "description": "100% client-side real estate creative studio for producing Video Reels, Carousel & PDF E-Brochures, and Single Property Flyers directly in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2F1ED",
+  "theme_color": "#C4411D",
+  "categories": ["productivity", "business", "photo", "utilities"],
+  "icons": [
+    {
+      "src": "./pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, RefreshCw, X } from "lucide-react";
 import { AudioConsole } from "./components/AudioConsole.tsx";
 import { BrandKitDrawer } from "./components/BrandKitDrawer.tsx";
 import { CarouselConsole } from "./components/CarouselConsole.tsx";
@@ -19,6 +19,7 @@ import {
   resolveReelStepAvailability,
   useAnimatedMount,
 } from "./lib/motion.ts";
+import { usePwaStatus } from "./lib/pwa.ts";
 import {
   CAROUSEL_STEPS,
   FLYER_STEPS,
@@ -35,8 +36,20 @@ export function App() {
   const activeDrawer = useStudioStore((s) => s.activeDrawer);
   const busyMessage = useStudioStore((s) => s.busyMessage);
   const toast = useStudioStore((s) => s.toast);
+  const isExporting = useStudioStore((s) => s.isExporting);
+  const isExportingFlyer = useStudioStore((s) => s.isExportingFlyer);
+  const uiLanguage = useStudioStore((s) => s.uiLanguage);
   const bootstrap = useStudioStore((s) => s.bootstrap);
   const clearToast = useStudioStore((s) => s.clearToast);
+
+  const { updateAvailable, applyUpdate } = usePwaStatus();
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!updateAvailable) {
+      setUpdateDismissed(false);
+    }
+  }, [updateAvailable]);
 
   useEffect(() => {
     void bootstrap();
@@ -214,9 +227,57 @@ export function App() {
   }
   const displayBusy = busyMessage ?? lastBusyRef.current;
 
+  const isAnyExportActive = isExporting || isExportingFlyer;
+  const showUpdateBanner = updateAvailable && !updateDismissed && !isAnyExportActive;
+  const updateMount = useAnimatedMount(showUpdateBanner, 220);
+  const hasMobileFab = activeWorkspace !== "home" && !activeDrawer;
+  const isId = uiLanguage === "id";
+
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-chassis)" }}>
+    <div
+      className="oh-app-shell min-h-screen min-h-dvh flex flex-col"
+      style={{ background: "var(--bg-chassis)" }}
+    >
       <TopDeckBar />
+
+      {/* Polite PWA Service Worker Update Banner (never reloads mid-export) */}
+      {updateMount.shouldRender && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-phase={updateMount.phase}
+          className="fixed left-1/2 z-[58] neu-raised-sm oh-update-banner rounded-2xl pl-4 pr-2 sm:pr-2.5 py-2 flex items-center gap-2.5 sm:gap-3 max-w-[min(460px,calc(100vw-24px))]"
+        >
+          <span className="neu-led neu-led--accent shrink-0" aria-hidden="true" />
+          <span
+            className="text-xs sm:text-sm font-semibold min-w-0 truncate"
+            style={{ color: "var(--ink-primary)" }}
+          >
+            {isId ? "Versi baru tersedia" : "Update available"}
+          </span>
+          <button
+            type="button"
+            className="neu-keycap-primary text-xs sm:text-sm font-semibold shrink-0 min-h-[44px] sm:min-h-[34px] px-3 py-1.5"
+            onClick={() => {
+              const latest = useStudioStore.getState();
+              if (latest.isExporting || latest.isExportingFlyer) return;
+              void applyUpdate();
+            }}
+          >
+            <RefreshCw size={13} strokeWidth={2.2} aria-hidden="true" />
+            <span>{isId ? "Muat ulang" : "Reload"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setUpdateDismissed(true)}
+            className="bg-transparent border-0 p-1 min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center cursor-pointer shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-1"
+            style={{ color: "var(--ink-secondary)" }}
+            aria-label={isId ? "Tutup info pembaruan" : "Dismiss update banner"}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {activeWorkspace === "home" && (
         <div key="workspace-home" className="motion-workspace-enter">
@@ -272,9 +333,9 @@ export function App() {
           role="status"
           aria-live="polite"
           data-phase={busyMount.phase}
-          className={`fixed left-4 sm:left-6 z-[55] neu-raised-sm motion-pill-float px-4 py-2.5 rounded-2xl flex items-center gap-2.5 max-w-[min(420px,calc(100vw-32px))] ${
-            toast ? "bottom-24 sm:bottom-6" : "bottom-6"
-          }`}
+          data-has-mobile-fab={hasMobileFab ? "true" : "false"}
+          data-toast-open={toast ? "true" : "false"}
+          className="fixed left-4 sm:left-6 z-[55] neu-raised-sm motion-pill-float oh-floating-busy px-4 py-2.5 rounded-2xl flex items-center gap-2.5 max-w-[min(420px,calc(100vw-32px))]"
         >
           <Loader2
             size={15}
@@ -297,7 +358,8 @@ export function App() {
           role={displayToast.kind === "error" ? "alert" : "status"}
           aria-live={displayToast.kind === "error" ? "assertive" : "polite"}
           data-phase={toastMount.phase}
-          className="fixed bottom-6 left-1/2 z-[60] neu-raised-sm motion-toast rounded-2xl px-5 py-3 flex items-center gap-3 max-w-[min(540px,calc(100vw-24px))]"
+          data-has-mobile-fab={hasMobileFab ? "true" : "false"}
+          className="fixed left-1/2 z-[60] neu-raised-sm motion-toast oh-floating-toast rounded-2xl px-4 sm:px-5 py-2.5 sm:py-3 flex items-center gap-3 max-w-[min(540px,calc(100vw-24px))]"
         >
           <span
             className={
@@ -320,9 +382,9 @@ export function App() {
           <button
             type="button"
             onClick={clearToast}
-            className="bg-transparent border-0 p-1 cursor-pointer shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-1"
+            className="bg-transparent border-0 p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 -mr-2 sm:mr-0 inline-flex items-center justify-center cursor-pointer shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-1"
             style={{ color: "var(--ink-secondary)" }}
-            aria-label="Dismiss notification"
+            aria-label={isId ? "Tutup notifikasi" : "Dismiss notification"}
           >
             <X size={16} />
           </button>

@@ -25,6 +25,52 @@ export function resolveAspectRatioDimensions(ratio?: AspectRatioPreset): {
   return { width: dims.width, height: dims.height };
 }
 
+export const REEL_EXPORT_QUALITIES = ["1080p", "720p"] as const;
+export const ReelExportQualitySchema = z.enum(REEL_EXPORT_QUALITIES);
+export type ReelExportQuality = z.infer<typeof ReelExportQualitySchema>;
+
+export function isReelExportQuality(value: unknown): value is ReelExportQuality {
+  return value === "1080p" || value === "720p";
+}
+
+export const REEL_EXPORT_DIMENSIONS: Record<
+  ReelExportQuality,
+  Record<AspectRatioPreset, { readonly width: number; readonly height: number }>
+> = {
+  "1080p": {
+    "9:16": { width: 1080, height: 1920 },
+    "4:5": { width: 1080, height: 1350 },
+    "16:9": { width: 1920, height: 1080 },
+  },
+  "720p": {
+    "9:16": { width: 720, height: 1280 },
+    "4:5": { width: 720, height: 900 },
+    "16:9": { width: 1280, height: 720 },
+  },
+} as const;
+
+/**
+ * Resolves strictly even (`% 2 === 0`, H.264/AVC YUV420p-safe) pixel dimensions for reel video export.
+ * Defaults to `"9:16"` and `"1080p"`, falling back safely on unknown runtime keys.
+ */
+export function resolveReelExportDimensions(
+  ratio?: AspectRatioPreset,
+  quality: ReelExportQuality = "1080p",
+): {
+  width: number;
+  height: number;
+} {
+  const safeQuality: ReelExportQuality = isReelExportQuality(quality) ? quality : "1080p";
+  const qualityTable = REEL_EXPORT_DIMENSIONS[safeQuality];
+  const safeRatio: AspectRatioPreset =
+    ratio && Object.prototype.hasOwnProperty.call(qualityTable, ratio) ? ratio : "9:16";
+  const dims = qualityTable[safeRatio];
+  return {
+    width: dims.width - (dims.width % 2),
+    height: dims.height - (dims.height % 2),
+  };
+}
+
 export const CaptionStyleSchema = z.enum(["sentence", "karaoke"]);
 export type CaptionStyle = z.infer<typeof CaptionStyleSchema>;
 
@@ -687,6 +733,7 @@ export const ExportOptionsSchema = z.object({
   includeFlyer9x16: z.boolean().optional(),
   includeFlyerPdf: z.boolean().optional(),
   preferredEncoder: PreferredEncoderSchema.optional(),
+  quality: ReelExportQualitySchema.optional(),
 });
 export type ExportOptions = z.infer<typeof ExportOptionsSchema>;
 
@@ -713,6 +760,7 @@ export const ExportArtifactSummarySchema = z.object({
   flyer9x16JpgPath: z.string().optional(),
   flyerPdfPath: z.string().optional(),
   encoderUsed: z.string(),
+  quality: ReelExportQualitySchema.optional(),
   durationMs: z.number().nonnegative(),
   verified: z.boolean(),
 });

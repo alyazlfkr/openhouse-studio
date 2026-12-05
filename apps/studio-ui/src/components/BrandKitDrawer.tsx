@@ -124,14 +124,14 @@ export function BrandKitDrawer() {
         onClick={() => setDrawer(null)}
       />
       <aside
-        className="neu-drawer motion-drawer-right space-y-6"
+        className="neu-drawer motion-drawer-right overscroll-contain space-y-5 sm:space-y-6"
         data-phase={phase}
         role="dialog"
         aria-modal="true"
         aria-labelledby="brand-kit-drawer-title"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h2
               id="brand-kit-drawer-title"
               className="font-display text-xl font-semibold m-0"
@@ -145,8 +145,7 @@ export function BrandKitDrawer() {
           </div>
           <button
             type="button"
-            className="neu-keycap"
-            style={{ minHeight: 38, padding: "6px 10px" }}
+            className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[38px] px-2.5 py-1.5"
             onClick={() => setDrawer(null)}
             aria-label={bCopy.closeBtn}
           >
@@ -155,7 +154,7 @@ export function BrandKitDrawer() {
         </div>
 
         {/* 1. Agent Profile + Avatar Photo Upload */}
-        <div className="neu-raised p-6 space-y-4">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
           <h3 className="font-display text-lg font-semibold m-0">{bCopy.agentSection}</h3>
 
           <div className="flex items-center gap-4">
@@ -183,8 +182,7 @@ export function BrandKitDrawer() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="neu-keycap text-sm"
-                  style={{ minHeight: 36, padding: "6px 12px" }}
+                  className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
                   onClick={() => agentPhotoInputRef.current?.click()}
                 >
                   <Upload size={14} />
@@ -193,8 +191,8 @@ export function BrandKitDrawer() {
                 {kit.agentPhotoDataUrl && (
                   <button
                     type="button"
-                    className="neu-keycap text-sm"
-                    style={{ minHeight: 36, padding: "6px 10px", color: "var(--led-danger)" }}
+                    className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5"
+                    style={{ color: "var(--led-danger)" }}
                     onClick={() => updateBrandKit({ agentPhotoDataUrl: undefined })}
                   >
                     <Trash2 size={14} />
@@ -250,7 +248,7 @@ export function BrandKitDrawer() {
         </div>
 
         {/* 2. Agency Identity + Logo Upload + Watermark */}
-        <div className="neu-raised p-6 space-y-4">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
           <h3 className="font-display text-lg font-semibold m-0">{bCopy.identitySection}</h3>
 
           <div className="neu-field">
@@ -266,7 +264,7 @@ export function BrandKitDrawer() {
             />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <div
               className="w-24 h-12 rounded-[10px] overflow-hidden shrink-0 flex items-center justify-center border p-1.5"
               style={{
@@ -291,8 +289,7 @@ export function BrandKitDrawer() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="neu-keycap text-sm"
-                  style={{ minHeight: 36, padding: "6px 12px" }}
+                  className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
                   onClick={() => agencyLogoInputRef.current?.click()}
                 >
                   <Upload size={14} />
@@ -301,8 +298,8 @@ export function BrandKitDrawer() {
                 {kit.logoDataUrl && (
                   <button
                     type="button"
-                    className="neu-keycap text-sm"
-                    style={{ minHeight: 36, padding: "6px 10px", color: "var(--led-danger)" }}
+                    className="neu-keycap text-sm min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5"
+                    style={{ color: "var(--led-danger)" }}
                     onClick={() => updateBrandKit({ logoDataUrl: undefined })}
                   >
                     <Trash2 size={14} />
@@ -328,13 +325,16 @@ export function BrandKitDrawer() {
 
           <div className="space-y-2">
             <span className="neu-label block">{bCopy.watermarkLabel}</span>
-            <div className="neu-track w-full" role="group" aria-label={bCopy.watermarkLabel}>
+            <div
+              className="neu-track oh-scroll-track w-full"
+              role="group"
+              aria-label={bCopy.watermarkLabel}
+            >
               {WATERMARK_POSITIONS.map((pos) => (
                 <button
                   key={pos.id}
                   type="button"
-                  className="neu-track-item flex-1 text-sm"
-                  style={{ minHeight: 36, padding: "6px 10px" }}
+                  className="neu-track-item flex-1 text-xs sm:text-sm min-h-[44px] sm:min-h-[36px] px-2 sm:px-2.5 py-1.5"
                   aria-pressed={kit.watermarkPosition === pos.id}
                   onClick={() => updateBrandKit({ watermarkPosition: pos.id })}
                 >
@@ -346,7 +346,7 @@ export function BrandKitDrawer() {
         </div>
 
         {/* 3. Video Typography & Brand Colors */}
-        <div className="neu-raised p-6 space-y-5">
+        <div className="neu-raised p-4 sm:p-6 space-y-5">
           <h3 className="font-display text-lg font-semibold m-0">
             {bCopy.fontsSection} &amp; {bCopy.paletteSection}
           </h3>
@@ -386,8 +386,7 @@ export function BrandKitDrawer() {
               </label>
               <button
                 type="button"
-                className="neu-keycap text-sm"
-                style={{ minHeight: 34, padding: "4px 10px" }}
+                className="neu-keycap text-sm min-h-[44px] sm:min-h-[34px] px-2.5 py-1"
                 onClick={() => resetLookPalette(project.lookId)}
               >
                 <RotateCcw size={14} />
@@ -432,7 +431,7 @@ export function BrandKitDrawer() {
                       onClick={() =>
                         updateLookPaletteColor(project.lookId, "accent", swatch.hex)
                       }
-                      className="w-8 h-8 rounded-full border-2 cursor-pointer transition-transform"
+                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-full border-2 cursor-pointer transition-transform"
                       style={{
                         background: swatch.hex,
                         borderColor: isActive ? "var(--ink-primary)" : "#FFFFFF",
@@ -453,13 +452,16 @@ export function BrandKitDrawer() {
           {/* Card Surface Style */}
           <div className="space-y-2">
             <span className="neu-label block">{bCopy.surfaceStyleLabel}</span>
-            <div className="neu-track w-full" role="group" aria-label={bCopy.surfaceStyleLabel}>
+            <div
+              className="neu-track oh-scroll-track w-full"
+              role="group"
+              aria-label={bCopy.surfaceStyleLabel}
+            >
               {SURFACE_STYLES.map((style) => (
                 <button
                   key={style.id}
                   type="button"
-                  className="neu-track-item flex-1 text-xs"
-                  style={{ minHeight: 38, padding: "6px 8px" }}
+                  className="neu-track-item flex-1 text-xs min-h-[44px] sm:min-h-[38px] px-2 py-1.5"
                   aria-pressed={kit.surfaceStyle === style.id}
                   onClick={() => updateBrandKit({ surfaceStyle: style.id })}
                 >
@@ -471,9 +473,9 @@ export function BrandKitDrawer() {
         </div>
 
         {/* 4. WhatsApp CTA & Optional TV/Desktop QR */}
-        <div className="neu-raised p-6 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-1">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1 min-w-0">
               <h3 className="font-display text-lg font-semibold m-0">
                 {bCopy.agentWhatsapp} &amp; QR
               </h3>
@@ -483,8 +485,7 @@ export function BrandKitDrawer() {
             </div>
             <button
               type="button"
-              className="neu-keycap shrink-0"
-              style={{ minHeight: 36, padding: "6px 12px" }}
+              className="neu-keycap shrink-0 min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
               aria-pressed={kit.showWhatsappQr}
               data-active={kit.showWhatsappQr}
               onClick={() => updateBrandKit({ showWhatsappQr: !kit.showWhatsappQr })}
@@ -499,14 +500,14 @@ export function BrandKitDrawer() {
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <QrPreviewCanvas
               phone={kit.agentWhatsapp}
               prefillText={`Hi ${kit.agentName}, I'd like details on ${project.propertySpec.title || "this property"}.`}
               accentColor={kit.primaryColor || "#18181B"}
               size={96}
             />
-            <div className="flex-1 min-w-0 neu-field">
+            <div className="w-full sm:flex-1 min-w-0 neu-field">
               <label htmlFor="bk-whatsapp" className="neu-label">
                 {bCopy.agentWhatsapp}
               </label>

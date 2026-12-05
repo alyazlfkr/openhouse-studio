@@ -19,6 +19,7 @@ import {
   QrCode,
   RefreshCw,
   RotateCcw,
+  Share2,
   Sparkles,
   Tag,
   Trash2,
@@ -48,10 +49,17 @@ import {
 } from "@revs/shared-types";
 import { formatFileSize, getUiCopy } from "../lib/i18n.ts";
 import { useSlidingTrackIndicator } from "../lib/motion.ts";
+import { canNativeShareFiles } from "../lib/pwa.ts";
 import {
   ensureProjectFlyerConfig,
   useStudioStore,
 } from "../store/studio-store.ts";
+
+function buildShareProbeFile(file: { fileName: string; mimeType: string; blob: Blob }): File {
+  return new File([new Uint8Array(1)], file.fileName, {
+    type: file.mimeType || file.blob.type || "application/octet-stream",
+  });
+}
 
 const FLYER_FORMATS: readonly FlyerFormatPreset[] = ["4:5", "1:1", "9:16"];
 const SPEC_SLOT_COUNT = 4;
@@ -545,6 +553,7 @@ export function FlyerConsole() {
   const exportFlyerQuick = useStudioStore((s) => s.exportFlyerQuick);
   const downloadFlyerFile = useStudioStore((s) => s.downloadFlyerFile);
   const downloadFlyerZip = useStudioStore((s) => s.downloadFlyerZip);
+  const shareExportFiles = useStudioStore((s) => s.shareExportFiles);
   const updateSocialCaption = useStudioStore((s) => s.updateSocialCaption);
   const showToast = useStudioStore((s) => s.showToast);
 
@@ -776,6 +785,26 @@ export function FlyerConsole() {
   ]
     .filter(Boolean)
     .join("\n\n");
+  const shareTitle = project.name || project.propertySpec.title || copy.brandName;
+  const shareText = fullCaptionCopy || undefined;
+
+  const { shareableFlyerFileNames, canShareAllFlyerFiles } = useMemo(() => {
+    const supported = new Set<string>();
+    if (typeof File === "undefined" || lastFlyerFiles.length === 0) {
+      return { shareableFlyerFileNames: supported, canShareAllFlyerFiles: false };
+    }
+    const probes = lastFlyerFiles.map((file) => {
+      const probe = buildShareProbeFile(file);
+      if (canNativeShareFiles([probe])) {
+        supported.add(file.fileName);
+      }
+      return probe;
+    });
+    return {
+      shareableFlyerFileNames: supported,
+      canShareAllFlyerFiles: canNativeShareFiles(probes),
+    };
+  }, [lastFlyerFiles]);
 
   const handleCopyCaption = async () => {
     try {
@@ -892,7 +921,7 @@ export function FlyerConsole() {
         </header>
 
         {/* Instant Quick-Export Row */}
-        <div className="neu-raised p-5 sm:p-6 space-y-4">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles
@@ -979,7 +1008,7 @@ export function FlyerConsole() {
         </div>
 
         {/* Multi-Format Flyer Pack Builder */}
-        <div className="neu-raised p-6 sm:p-7 space-y-6">
+        <div className="neu-raised p-4 sm:p-6 space-y-6">
           <div className="space-y-1">
             <h2
               className="font-display text-xl font-semibold m-0"
@@ -1068,12 +1097,29 @@ export function FlyerConsole() {
               type="button"
               disabled={isBusy || lastFlyerFiles.length === 0}
               onClick={() => void downloadFlyerZip()}
-              className="neu-keycap"
-              style={{ minHeight: 46 }}
+              className="neu-keycap min-h-[46px]"
             >
               <Download size={16} strokeWidth={2} />
               <span>{fCopy.downloadAllZip}</span>
             </button>
+
+            {lastFlyerFiles.length > 0 && canShareAllFlyerFiles && (
+              <button
+                type="button"
+                disabled={isBusy}
+                title={eCopy.shareFileTooltip}
+                onClick={() =>
+                  void shareExportFiles(lastFlyerFiles, {
+                    title: shareTitle,
+                    text: shareText,
+                  })
+                }
+                className="neu-keycap min-h-[46px]"
+              >
+                <Share2 size={16} strokeWidth={2} />
+                <span>{eCopy.shareAllBtn}</span>
+              </button>
+            )}
           </div>
 
           <hr className="neu-divider" />
@@ -1115,13 +1161,13 @@ export function FlyerConsole() {
                   return (
                     <div
                       key={file.fileName}
-                      className="neu-raised-sm motion-item-enter p-3.5 flex items-center justify-between gap-3"
+                      className="neu-raised-sm motion-item-enter p-3.5 flex flex-wrap items-center justify-between gap-3"
                       style={{
                         borderRadius: "var(--radius-md)",
                         animationDelay: `${Math.min(idx, 10) * 35}ms`,
                       }}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         {isDoc ? (
                           <FileText
                             size={18}
@@ -1155,15 +1201,34 @@ export function FlyerConsole() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        className="neu-keycap shrink-0 text-xs font-semibold"
-                        style={{ minHeight: 36, padding: "6px 12px" }}
-                        onClick={() => downloadFlyerFile(file)}
-                      >
-                        <Download size={14} strokeWidth={2} />
-                        <span>{fCopy.downloadFile}</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {shareableFlyerFileNames.has(file.fileName) && (
+                          <button
+                            type="button"
+                            className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                            title={eCopy.shareFileTooltip}
+                            aria-label={`${eCopy.shareBtn} ${file.fileName}`}
+                            onClick={() =>
+                              void shareExportFiles([file], {
+                                title: shareTitle,
+                                text: shareText,
+                              })
+                            }
+                          >
+                            <Share2 size={14} strokeWidth={2} />
+                            <span>{eCopy.shareBtn}</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                          onClick={() => downloadFlyerFile(file)}
+                        >
+                          <Download size={14} strokeWidth={2} />
+                          <span>{fCopy.downloadFile}</span>
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -1173,7 +1238,7 @@ export function FlyerConsole() {
         </div>
 
         {/* Social Caption & Hashtags Card */}
-        <div className="neu-raised p-6 sm:p-7 space-y-5">
+        <div className="neu-raised p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2
               className="font-display text-xl font-semibold m-0"
@@ -1285,7 +1350,7 @@ export function FlyerConsole() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             className="neu-keycap"
@@ -1305,13 +1370,13 @@ export function FlyerConsole() {
       </header>
 
       {/* 1. Format & Campaign Card */}
-      <div className="neu-raised p-5 sm:p-6 space-y-5">
+      <div className="neu-raised p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-2 flex-1 min-w-[240px]">
+          <div className="space-y-2 flex-1 min-w-0 w-full sm:min-w-[240px]">
             <span className="neu-label block">{fCopy.formatLabel}</span>
             <div
               ref={formatTrackRef}
-              className="neu-track neu-track--sliding flex-nowrap"
+              className="neu-track neu-track--sliding flex-nowrap max-w-full overflow-x-auto"
               data-indicator-ready={formatIndicator.ready}
               role="group"
               aria-label={fCopy.formatLabel}
@@ -1328,8 +1393,7 @@ export function FlyerConsole() {
                   <button
                     key={fmt}
                     type="button"
-                    className="neu-track-item text-xs font-semibold"
-                    style={{ minHeight: 36, padding: "6px 12px" }}
+                    className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
                     aria-pressed={isSelected}
                     title={`${dims.width}×${dims.height}`}
                     onClick={() => updateFlyerConfig({ format: fmt }, false)}
@@ -1388,8 +1452,7 @@ export function FlyerConsole() {
                 <button
                   key={scale}
                   type="button"
-                  className="neu-track-item text-xs font-semibold"
-                  style={{ minHeight: 36, padding: "6px 12px" }}
+                  className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
                   aria-pressed={active}
                   onClick={() => updateFlyerConfig({ textScale: scale }, false)}
                 >
@@ -1425,10 +1488,8 @@ export function FlyerConsole() {
                   aria-pressed={isSelected}
                   data-active={isSelected}
                   onClick={() => updateFlyerConfig({ campaignTag: tag })}
-                  className="neu-keycap text-xs font-semibold"
+                  className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5"
                   style={{
-                    minHeight: 36,
-                    padding: "6px 14px",
                     borderRadius: "var(--radius-pill)",
                   }}
                 >
@@ -1934,7 +1995,7 @@ export function FlyerConsole() {
                 </label>
                 <select
                   id="flyer-hero-select"
-                  className="neu-input text-sm"
+                  className="neu-input text-base sm:text-sm"
                   value={primaryAsset?.id ?? ""}
                   onChange={(e) => {
                     const chosen = assetById.get(e.target.value);
@@ -2034,8 +2095,7 @@ export function FlyerConsole() {
                 {(flyer.secondaryAssetIds?.length ?? 0) > 0 && (
                   <button
                     type="button"
-                    className="neu-keycap text-xs font-semibold"
-                    style={{ minHeight: 32, padding: "4px 10px" }}
+                    className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-2.5 py-1"
                     onClick={() =>
                       updateFlyerConfig({ secondaryAssetIds: undefined }, false)
                     }
@@ -2070,13 +2130,7 @@ export function FlyerConsole() {
                         </label>
                         <select
                           id={`flyer-secondary-slot-${idx}`}
-                          className="neu-input text-xs"
-                          style={{
-                            height: 36,
-                            minHeight: 36,
-                            lineHeight: "34px",
-                            padding: "0 34px 0 10px",
-                          }}
+                          className="neu-input text-base sm:text-xs min-h-[44px] sm:min-h-[36px] sm:h-9 py-1.5 sm:py-0 pl-2.5 pr-8"
                           value={slotAssetId}
                           onChange={(e) =>
                             handleSecondarySlotChange(idx, e.target.value)
@@ -2121,8 +2175,7 @@ export function FlyerConsole() {
                 <button
                   key={opt.id}
                   type="button"
-                  className="neu-track-item text-xs font-semibold"
-                  style={{ minHeight: 34, padding: "5px 12px" }}
+                  className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1.5"
                   aria-pressed={effectiveFitMode === opt.id}
                   onClick={() => updateFlyerConfig({ fitMode: opt.id }, false)}
                 >
@@ -2209,8 +2262,7 @@ export function FlyerConsole() {
             {!isFocalCentered && (
               <button
                 type="button"
-                className="neu-keycap text-xs font-semibold"
-                style={{ minHeight: 28, padding: "2px 8px" }}
+                className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[28px] px-2 py-0.5"
                 onClick={() =>
                   updateFlyerConfig({ focalPoint: { x: 0.5, y: 0.5 } }, false)
                 }
@@ -2243,7 +2295,7 @@ export function FlyerConsole() {
               <div key={`spec-row-${idx}`} className="neu-field-grid-2">
                 <input
                   type="text"
-                  className="neu-input text-sm"
+                  className="neu-input text-base sm:text-sm"
                   aria-label={`${fCopy.specsAccordionTitle} ${idx + 1} label`}
                   placeholder={fCopy.specLabelPlaceholder}
                   value={row.label}
@@ -2253,7 +2305,7 @@ export function FlyerConsole() {
                 />
                 <input
                   type="text"
-                  className="neu-input text-sm"
+                  className="neu-input text-base sm:text-sm"
                   aria-label={`${fCopy.specsAccordionTitle} ${idx + 1} value`}
                   placeholder={fCopy.specValuePlaceholder}
                   value={row.value}
@@ -2281,7 +2333,7 @@ export function FlyerConsole() {
               <input
                 key={`feature-row-${idx}`}
                 type="text"
-                className="neu-input text-sm"
+                className="neu-input text-base sm:text-sm"
                 aria-label={`${fCopy.featuresAccordionTitle} ${idx + 1}`}
                 placeholder={fCopy.featurePlaceholder}
                 value={item}
@@ -2318,7 +2370,7 @@ export function FlyerConsole() {
               >
                 <input
                   type="text"
-                  className="neu-input text-sm"
+                  className="neu-input text-base sm:text-sm"
                   aria-label={`${fCopy.pinsAccordionTitle} ${idx + 1} landmark`}
                   placeholder={fCopy.pinLabelPlaceholder}
                   value={pin.label}
@@ -2328,7 +2380,7 @@ export function FlyerConsole() {
                 />
                 <input
                   type="text"
-                  className="neu-input text-sm"
+                  className="neu-input text-base sm:text-sm"
                   aria-label={`${fCopy.pinsAccordionTitle} ${idx + 1} distance`}
                   placeholder={fCopy.pinTimePlaceholder}
                   value={pin.timeOrDistance}

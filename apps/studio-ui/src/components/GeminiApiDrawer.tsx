@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calculator,
   CheckCircle2,
@@ -114,6 +114,50 @@ export function GeminiApiDrawer() {
     providerTrackRef,
     `${activeTab}:${shouldRender ? 1 : 0}`,
   );
+
+  // Sync horizontal overflow edge fade & center active provider tab on narrow screens
+  useEffect(() => {
+    if (!shouldRender) return;
+    const track = providerTrackRef.current;
+    if (!track) return;
+
+    const updateFade = () => {
+      const overflowing = track.scrollWidth > track.clientWidth + 2;
+      const fadeLeft = overflowing && track.scrollLeft > 4;
+      const fadeRight =
+        overflowing && track.scrollLeft + track.clientWidth < track.scrollWidth - 4;
+      track.setAttribute("data-fade-left", fadeLeft ? "true" : "false");
+      track.setAttribute("data-fade-right", fadeRight ? "true" : "false");
+    };
+
+    updateFade();
+    track.addEventListener("scroll", updateFade, { passive: true });
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateFade);
+      observer.observe(track);
+    }
+    window.addEventListener("resize", updateFade);
+    return () => {
+      track.removeEventListener("scroll", updateFade);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateFade);
+    };
+  }, [shouldRender]);
+
+  useEffect(() => {
+    if (!shouldRender) return;
+    const track = providerTrackRef.current;
+    if (!track || track.scrollWidth <= track.clientWidth + 2) return;
+    const selected = track.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (selected && typeof selected.scrollIntoView === "function") {
+      selected.scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [activeTab, shouldRender]);
 
   const cost = useMemo(
     () => computeProjectCostEstimate(project, byok, concept.briefNotes),
@@ -256,7 +300,7 @@ export function GeminiApiDrawer() {
         onClick={() => setDrawer(null)}
       />
       <aside
-        className="neu-drawer neu-drawer--wide motion-drawer-right space-y-5"
+        className="neu-drawer neu-drawer--wide motion-drawer-right overscroll-contain space-y-5"
         data-phase={phase}
         role="dialog"
         aria-modal="true"
@@ -264,7 +308,7 @@ export function GeminiApiDrawer() {
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h2
               id="gemini-drawer-title"
               className="font-display text-xl font-semibold m-0"
@@ -278,8 +322,7 @@ export function GeminiApiDrawer() {
           </div>
           <button
             type="button"
-            className="neu-keycap shrink-0"
-            style={{ minHeight: 38, padding: "6px 10px" }}
+            className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[38px] px-2.5 py-1.5"
             onClick={() => setDrawer(null)}
             aria-label={aiCopy.closeBtn}
           >
@@ -288,7 +331,7 @@ export function GeminiApiDrawer() {
         </div>
 
         {/* 1. Active Engine Routing Card */}
-        <div className="neu-raised p-5 space-y-4">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Cpu size={17} style={{ color: "var(--accent-primary)" }} />
             <h3 className="font-display text-lg font-semibold m-0">
@@ -307,8 +350,7 @@ export function GeminiApiDrawer() {
               </label>
               <select
                 id="byok-creative-engine"
-                className="neu-input"
-                style={{ fontSize: 14 }}
+                className="neu-input text-base sm:text-sm"
                 value={byok.activeCreativeProvider}
                 onChange={(e) =>
                   updateByok({ activeCreativeProvider: e.target.value as CreativeProvider })
@@ -340,8 +382,7 @@ export function GeminiApiDrawer() {
               </label>
               <select
                 id="byok-voice-engine"
-                className="neu-input"
-                style={{ fontSize: 14 }}
+                className="neu-input text-base sm:text-sm"
                 value={byok.activeVoiceProvider}
                 onChange={(e) =>
                   updateByok({ activeVoiceProvider: e.target.value as ByokVoiceProvider })
@@ -363,8 +404,8 @@ export function GeminiApiDrawer() {
         </div>
 
         {/* 2. Live Estimated Cost & Credits Card */}
-        <div className="neu-raised p-5 space-y-3.5" aria-label={aiCopy.costTitle}>
-          <div className="flex items-center justify-between gap-2">
+        <div className="neu-raised p-4 sm:p-6 space-y-3.5" aria-label={aiCopy.costTitle}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Calculator size={17} className="shrink-0" style={{ color: "var(--accent-primary)" }} />
               <h3 className="font-display text-base font-semibold m-0 truncate">
@@ -389,8 +430,8 @@ export function GeminiApiDrawer() {
             style={{ background: "var(--surface-recessed)" }}
           >
             {/* Row 1: Vision Auto-Tag */}
-            <div className="flex items-start justify-between gap-3 text-xs">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold m-0" style={{ color: "var(--ink-primary)" }}>
                   {aiCopy.costVisionRow}
                 </p>
@@ -403,7 +444,7 @@ export function GeminiApiDrawer() {
                 </p>
               </div>
               <span
-                className="font-mono-tabular font-semibold shrink-0 text-right"
+                className="font-mono-tabular font-semibold shrink-0 text-right ml-auto"
                 style={{ color: "var(--ink-primary)" }}
               >
                 {visionCostValue}
@@ -413,8 +454,8 @@ export function GeminiApiDrawer() {
             <hr className="neu-divider" />
 
             {/* Row 2: Storyboard & Hooks */}
-            <div className="flex items-start justify-between gap-3 text-xs">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold m-0" style={{ color: "var(--ink-primary)" }}>
                   {aiCopy.costStoryboardRow}
                 </p>
@@ -426,7 +467,7 @@ export function GeminiApiDrawer() {
                 </p>
               </div>
               <span
-                className="font-mono-tabular font-semibold shrink-0 text-right"
+                className="font-mono-tabular font-semibold shrink-0 text-right ml-auto"
                 style={{ color: "var(--ink-primary)" }}
               >
                 {creativeCostValue}
@@ -436,8 +477,8 @@ export function GeminiApiDrawer() {
             <hr className="neu-divider" />
 
             {/* Row 3: Voiceover & Sync */}
-            <div className="flex items-start justify-between gap-3 text-xs">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold m-0" style={{ color: "var(--ink-primary)" }}>
                   {aiCopy.costVoiceRow}
                 </p>
@@ -448,7 +489,7 @@ export function GeminiApiDrawer() {
                 </p>
               </div>
               <span
-                className="font-mono-tabular font-semibold shrink-0 text-right"
+                className="font-mono-tabular font-semibold shrink-0 text-right ml-auto"
                 style={{ color: "var(--ink-primary)" }}
               >
                 {voiceCostValue}
@@ -487,8 +528,8 @@ export function GeminiApiDrawer() {
         </div>
 
         {/* 3. Compact 5-Provider Tab Switch + Active Provider Form */}
-        <div className="neu-raised p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="neu-label">{aiCopy.providersSection}</span>
             <span
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full"
@@ -520,7 +561,7 @@ export function GeminiApiDrawer() {
           {/* 5-Provider Segmented Track */}
           <div
             ref={providerTrackRef}
-            className="neu-track neu-track--sliding w-full flex flex-nowrap items-center overflow-x-auto gap-1"
+            className="neu-track neu-track--sliding oh-scroll-track w-full flex flex-nowrap items-center gap-1"
             data-indicator-ready={providerIndicator.ready}
             role="tablist"
             aria-label={aiCopy.providersSection}
@@ -540,8 +581,7 @@ export function GeminiApiDrawer() {
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   aria-controls="ai-provider-panel"
-                  className="neu-track-item flex-auto text-xs font-semibold whitespace-nowrap"
-                  style={{ minHeight: 36, padding: "6px 10px", gap: 6 }}
+                  className="neu-track-item flex-auto text-xs font-semibold whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 gap-1.5"
                   onClick={() => setActiveTab(tab.id)}
                 >
                   <span
@@ -575,8 +615,7 @@ export function GeminiApiDrawer() {
                       <button
                         key={preset.id}
                         type="button"
-                        className="neu-keycap text-xs font-semibold"
-                        style={{ minHeight: 34, padding: "4px 12px" }}
+                        className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1"
                         data-active={isPresetActive}
                         aria-pressed={isPresetActive}
                         onClick={() =>
@@ -646,12 +685,12 @@ export function GeminiApiDrawer() {
 
             {/* Action Row: Clear / Test / Save */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {currentKeySaved && (
                   <button
                     type="button"
-                    className="neu-keycap text-sm"
-                    style={{ minHeight: 38, padding: "6px 12px", color: "var(--led-danger)" }}
+                    className="neu-keycap text-sm min-h-[44px] sm:min-h-[38px] px-3 py-1.5"
+                    style={{ color: "var(--led-danger)" }}
                     onClick={() => clearProviderKey(activeTab)}
                   >
                     <Trash2 size={14} />
@@ -662,8 +701,7 @@ export function GeminiApiDrawer() {
                   (activeTab === "openrouter" && isLocalEndpoint(byok.openrouterBaseUrl))) && (
                   <button
                     type="button"
-                    className="neu-keycap text-sm"
-                    style={{ minHeight: 38, padding: "6px 12px" }}
+                    className="neu-keycap text-sm min-h-[44px] sm:min-h-[38px] px-3 py-1.5"
                     disabled={isBusy}
                     onClick={() => void testProviderKey(activeTab)}
                   >
@@ -680,8 +718,7 @@ export function GeminiApiDrawer() {
               <button
                 type="submit"
                 disabled={isBusy || !currentDraft.trim()}
-                className="neu-keycap-primary text-sm"
-                style={{ minHeight: 38, padding: "6px 16px" }}
+                className="neu-keycap-primary text-sm min-h-[44px] sm:min-h-[38px] px-4 py-1.5"
               >
                 <KeyRound size={15} />
                 <span>{aiCopy.saveKeyBtn}</span>
@@ -704,8 +741,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-gemini-creative-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.geminiCreativeModel}
                       onChange={(e) => updateByok({ geminiCreativeModel: e.target.value })}
                     >
@@ -729,8 +765,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-gemini-tts-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.geminiTtsModel}
                       onChange={(e) => updateByok({ geminiTtsModel: e.target.value })}
                     >
@@ -785,8 +820,7 @@ export function GeminiApiDrawer() {
                       </div>
                       <button
                         type="button"
-                        className="neu-keycap shrink-0 text-xs font-semibold"
-                        style={{ minHeight: 30, padding: "4px 10px" }}
+                        className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                         disabled={loadingQuota}
                         onClick={() => void handleRefreshElevenLabsQuota()}
                         title={aiCopy.elevenQuotaRefreshBtn}
@@ -892,8 +926,7 @@ export function GeminiApiDrawer() {
                     </div>
                     <button
                       type="button"
-                      className="neu-keycap shrink-0 text-xs font-semibold"
-                      style={{ minHeight: 32, padding: "4px 10px" }}
+                      className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-2.5 py-1"
                       disabled={loadingVoices || !isProviderConnected("elevenlabs")}
                       onClick={() => void handleRefreshElevenLabsVoices()}
                     >
@@ -938,8 +971,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-openai-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.openaiCreativeModel}
                       onChange={(e) => updateByok({ openaiCreativeModel: e.target.value })}
                     >
@@ -963,8 +995,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-openai-tts-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.openaiTtsModel}
                       onChange={(e) => updateByok({ openaiTtsModel: e.target.value })}
                     >
@@ -988,8 +1019,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-openai-voice"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.openaiVoiceName}
                       onChange={(e) => updateByok({ openaiVoiceName: e.target.value })}
                     >
@@ -1011,8 +1041,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <select
                       id="byok-openai-transcribe-model"
-                      className="neu-input"
-                      style={{ fontSize: 14 }}
+                      className="neu-input text-base sm:text-sm"
                       value={byok.openaiTranscribeModel}
                       onChange={(e) => updateByok({ openaiTranscribeModel: e.target.value })}
                     >
@@ -1045,8 +1074,7 @@ export function GeminiApiDrawer() {
                   </div>
                   <button
                     type="button"
-                    className="neu-keycap shrink-0 text-xs font-semibold"
-                    style={{ minHeight: 36, padding: "6px 12px" }}
+                    className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
                     aria-pressed={byok.enableWhisperAlignment}
                     data-active={byok.enableWhisperAlignment}
                     onClick={() =>
@@ -1116,8 +1144,7 @@ export function GeminiApiDrawer() {
                     </label>
                     <button
                       type="button"
-                      className="neu-keycap shrink-0 text-xs font-semibold"
-                      style={{ minHeight: 32, padding: "4px 10px" }}
+                      className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-2.5 py-1"
                       disabled={loadingCustomModels || !byok.openrouterBaseUrl.trim()}
                       onClick={() => void handleFetchCustomModels()}
                     >
@@ -1175,8 +1202,7 @@ export function GeminiApiDrawer() {
                           <button
                             key={modelId}
                             type="button"
-                            className="neu-keycap text-xs font-medium"
-                            style={{ minHeight: 32, padding: "4px 10px" }}
+                            className="neu-keycap text-xs font-medium min-h-[44px] sm:min-h-[32px] px-2.5 py-1"
                             data-active={isSelected}
                             aria-pressed={isSelected}
                             title={modelId}
@@ -1202,8 +1228,7 @@ export function GeminiApiDrawer() {
                         <button
                           key={modelId}
                           type="button"
-                          className="neu-keycap text-xs font-medium"
-                          style={{ minHeight: 32, padding: "4px 10px" }}
+                          className="neu-keycap text-xs font-medium min-h-[44px] sm:min-h-[32px] px-2.5 py-1"
                           data-active={isSelected}
                           aria-pressed={isSelected}
                           title={formatModelOptionLabel(modelId, uiLanguage, byok.openrouterBaseUrl)}
@@ -1233,7 +1258,7 @@ export function GeminiApiDrawer() {
         </div>
 
         {/* 4. Independent Language Overrides */}
-        <div className="neu-raised p-5 space-y-4">
+        <div className="neu-raised p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Globe size={17} style={{ color: "var(--accent-primary)" }} />
             <h3 className="font-display text-lg font-semibold m-0">
@@ -1253,8 +1278,7 @@ export function GeminiApiDrawer() {
                 <button
                   key={lang.id}
                   type="button"
-                  className="neu-track-item"
-                  style={{ minHeight: 36, padding: "6px 14px" }}
+                  className="neu-track-item min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5"
                   aria-pressed={uiLanguage === lang.id}
                   onClick={() => setUiLanguage(lang.id)}
                 >
@@ -1276,8 +1300,7 @@ export function GeminiApiDrawer() {
                 <button
                   key={loc.id}
                   type="button"
-                  className="neu-track-item"
-                  style={{ minHeight: 36, padding: "6px 14px" }}
+                  className="neu-track-item min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5"
                   aria-pressed={project.locale === loc.id}
                   onClick={() => setLocale(loc.id)}
                 >

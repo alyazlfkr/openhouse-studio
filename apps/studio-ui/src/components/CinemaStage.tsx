@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
+  ChevronDown,
+  ChevronUp,
+  Eye,
   Maximize2,
   Minimize2,
   Pause,
   Play,
+  Redo2,
   Shield,
   Sparkles,
   Subtitles,
+  Undo2,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -121,10 +127,51 @@ const ASPECT_RATIO_OPTIONS: readonly AspectRatioPreset[] = ["9:16", "4:5", "16:9
 const CAROUSEL_FORMAT_OPTIONS: readonly CarouselFormatPreset[] = ["4:5", "9:16"];
 const FLYER_FORMAT_OPTIONS: readonly FlyerFormatPreset[] = ["4:5", "1:1", "9:16"];
 
+function readMediaMatch(query: string): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  try {
+    return window.matchMedia(query).matches;
+  } catch {
+    return false;
+  }
+}
+
+function useSafeMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() => readMediaMatch(query));
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    let mql: MediaQueryList;
+    try {
+      mql = window.matchMedia(query);
+    } catch {
+      return;
+    }
+    setMatches(mql.matches);
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    }
+    if (typeof mql.addListener === "function") {
+      mql.addListener(onChange);
+      return () => mql.removeListener(onChange);
+    }
+    return undefined;
+  }, [query]);
+
+  return matches;
+}
+
 export function CinemaStage() {
   const project = useStudioStore((s) => s.activeProject);
   const activeWorkspace = useStudioStore((s) => s.activeWorkspace);
   const activeMode = useStudioStore((s) => s.activeMode);
+  const activeDrawer = useStudioStore((s) => s.activeDrawer);
   const uiLanguage = useStudioStore((s) => s.uiLanguage);
   const isPlaying = useStudioStore((s) => s.isPlaying);
   const currentTimeMs = useStudioStore((s) => s.currentTimeMs);
@@ -132,6 +179,8 @@ export function CinemaStage() {
   const muted = useStudioStore((s) => s.muted);
   const selectedSceneId = useStudioStore((s) => s.selectedSceneId);
   const selectedCarouselSlideId = useStudioStore((s) => s.selectedCarouselSlideId);
+  const canUndo = useStudioStore((s) => s.canUndo);
+  const canRedo = useStudioStore((s) => s.canRedo);
 
   const togglePlayback = useStudioStore((s) => s.togglePlayback);
   const setIsPlaying = useStudioStore((s) => s.setIsPlaying);
@@ -151,6 +200,8 @@ export function CinemaStage() {
   const updateCarouselSlide = useStudioStore((s) => s.updateCarouselSlide);
   const updateFlyerConfig = useStudioStore((s) => s.updateFlyerConfig);
   const setMode = useStudioStore((s) => s.setMode);
+  const undo = useStudioStore((s) => s.undo);
+  const redo = useStudioStore((s) => s.redo);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const playheadRef = useRef<number>(currentTimeMs);
@@ -162,6 +213,8 @@ export function CinemaStage() {
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const videoCacheRef = useRef<Map<string, HTMLVideoElement>>(new Map());
 
+  const isMobileStage = useSafeMediaQuery("(max-width: 1024px)");
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const [mediaLoadTick, setMediaLoadTick] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [isCanvasHovered, setIsCanvasHovered] = useState(false);
@@ -170,6 +223,8 @@ export function CinemaStage() {
   const [isCanvasSettling, setIsCanvasSettling] = useState(false);
   const fullscreenMount = useAnimatedMount(fullscreen, 220);
   const isFullscreenMounted = fullscreenMount.shouldRender;
+  const isCollapsedOnMobile = isMobileStage && !mobileExpanded && !isFullscreenMounted;
+  const isId = uiLanguage === "id";
 
   const copy = getUiCopy(uiLanguage);
   const isCarouselMode = activeWorkspace === "carousel";
@@ -949,7 +1004,21 @@ export function CinemaStage() {
     totalDurationMs,
     mediaLoadTick,
     copy.rooms,
+    mobileExpanded,
+    fullscreen,
   ]);
+
+  // Ensure a crisp frame redraw right after mobile expand or fullscreen sheet animation settles
+  useEffect(() => {
+    if (!mobileExpanded && !fullscreen) return;
+    if (typeof window === "undefined" || typeof window.requestAnimationFrame !== "function") {
+      return;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      drawFrameAt.current(playheadRef.current);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mobileExpanded, fullscreen]);
 
   // Decoupled 60fps requestAnimationFrame playback loop (honors auditionEndMs micro-previews; paused in Carousel & Flyer modes)
   useEffect(() => {
@@ -1079,10 +1148,13 @@ export function CinemaStage() {
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore synthetic pointer events without capture support
+    const isInlineMobileTouch = isMobileStage && !fullscreen && e.pointerType === "touch";
+    if (!isInlineMobileTouch) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic pointer events without capture support
+      }
     }
     dragRef.current = {
       pointerId: e.pointerId,
@@ -1093,7 +1165,7 @@ export function CinemaStage() {
       maxDist: 0,
       didDragZone: false,
     };
-    if (isFlyerMode && flyer) {
+    if (isFlyerMode && flyer && !isInlineMobileTouch) {
       setIsDraggingFlyerFocal(true);
       commitFlyerFocalFromPointer(e);
     }
@@ -1103,12 +1175,18 @@ export function CinemaStage() {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
 
+    const isInlineMobileTouch = isMobileStage && !fullscreen && e.pointerType === "touch";
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     const dist = Math.hypot(dx, dy);
     drag.maxDist = Math.max(drag.maxDist, dist);
+
+    // Allow native vertical page scrolling when inline on touch mobile screens
+    if (isInlineMobileTouch) {
+      return;
+    }
 
     if (isFlyerMode && flyer) {
       commitFlyerFocalFromPointer(e);
@@ -1164,6 +1242,7 @@ export function CinemaStage() {
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
+    const isInlineMobileTouch = isMobileStage && !fullscreen && e.pointerType === "touch";
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -1177,6 +1256,9 @@ export function CinemaStage() {
     setDraggingZone(null);
 
     if (isFlyerMode) {
+      if (flyer && isInlineMobileTouch && wasTap) {
+        commitFlyerFocalFromPointer(e);
+      }
       setIsDraggingFlyerFocal(false);
       return;
     }
@@ -1206,17 +1288,215 @@ export function CinemaStage() {
     setIsDraggingFlyerFocal(false);
   };
 
+  const canvasTouchAction =
+    fullscreen || isDraggingFlyerFocal || Boolean(draggingZone)
+      ? "none"
+      : isMobileStage
+        ? "pan-y"
+        : "none";
+
+  const previewLabel = isId ? "Pratinjau" : "Preview";
+  const expandLabel = mobileExpanded
+    ? isId
+      ? "Tutup"
+      : "Hide"
+    : isId
+      ? "Buka"
+      : "Show";
+  const showMobileFab = isMobileStage && !fullscreen && !isFullscreenMounted && !activeDrawer;
+
+  const mobileFabElement = showMobileFab ? (
+    <button
+      type="button"
+      onClick={() => setFullscreen(true)}
+      className="neu-keycap-primary cinema-mobile-fab text-sm font-semibold"
+      aria-label={isId ? "Buka pratinjau layar penuh" : "Open fullscreen preview"}
+    >
+      <Eye size={16} strokeWidth={2.2} aria-hidden="true" />
+      <span>{previewLabel}</span>
+    </button>
+  ) : null;
+
   return (
+    <>
     <aside
       className={`cinema-sticky${isFullscreenMounted ? " cinema-sticky--fullscreen" : " motion-stage-enter"}`}
       aria-label={`${activeAspect} Live Cinema Stage`}
     >
+      {/* Compact ~56px Collapsible Preview Header Bar on Mobile / Tablet (<= 1024px) */}
+      {isMobileStage && !isFullscreenMounted && (
+        <div
+          className={`neu-raised-sm px-2 sm:px-3 py-1.5 rounded-2xl flex items-center justify-between gap-1.5 sm:gap-2 min-h-[56px]${
+            mobileExpanded ? " mb-2.5" : ""
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            {!isStaticStageMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearAudition();
+                  togglePlayback();
+                }}
+                className="neu-keycap-primary shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-[36px] sm:min-h-[36px] p-0"
+                style={{ borderRadius: "var(--radius-sm)" }}
+                aria-label={isPlaying ? copy.stage.pause : copy.stage.play}
+                title={isPlaying ? copy.stage.pause : copy.stage.play}
+              >
+                {isPlaying ? (
+                  <Pause size={16} strokeWidth={2.2} />
+                ) : (
+                  <Play size={16} strokeWidth={2.2} />
+                )}
+              </button>
+            )}
+
+            <span
+              className="font-mono-tabular text-xs font-semibold px-2 py-1 rounded-full shrink-0"
+              style={{
+                background: "var(--surface-recessed)",
+                color: "var(--ink-primary)",
+              }}
+            >
+              {activeAspect}
+            </span>
+
+            {isFlyerMode && flyer ? (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="neu-led neu-led--sm neu-led--accent shrink-0" aria-hidden="true" />
+                <span
+                  className="text-xs font-semibold truncate"
+                  style={{ color: "var(--ink-primary)" }}
+                  title={copy.flyer.layouts[flyer.layoutId].title}
+                >
+                  {copy.flyer.layouts[flyer.layoutId].title}
+                </span>
+              </div>
+            ) : isCarouselMode ? (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="font-mono-tabular text-xs font-semibold shrink-0"
+                  style={{ color: "var(--ink-primary)" }}
+                >
+                  S{activeCarouselIndex + 1}/{carouselDeck.slides.length}
+                </span>
+                {activeCarouselSlide && (
+                  <span
+                    className="hidden sm:inline text-xs font-medium truncate"
+                    style={{ color: "var(--ink-secondary)" }}
+                  >
+                    · {copy.carousel.slideRoles[activeCarouselSlide.role]}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span
+                className="hidden min-[380px]:inline font-mono-tabular text-xs font-semibold truncate"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                {formatTimecode(currentTimeMs)}
+                <span className="hidden sm:inline" style={{ color: "var(--ink-faint)" }}>
+                  {" "}
+                  / {formatTimecode(totalDurationMs)}
+                </span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {/* Compact Undo/Redo on < 640px (hidden in TopDeckBar Row 1 to prevent overflow) */}
+            <div
+              className="inline-flex sm:hidden items-center gap-1 shrink-0"
+              role="group"
+              aria-label="History"
+            >
+              <button
+                type="button"
+                className="neu-keycap shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] p-0"
+                style={{ borderRadius: "var(--radius-sm)" }}
+                disabled={!canUndo}
+                onClick={undo}
+                title={copy.topBar.undoTooltip}
+                aria-label={copy.topBar.undoTooltip}
+              >
+                <Undo2 size={15} strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                className="neu-keycap shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] p-0"
+                style={{ borderRadius: "var(--radius-sm)" }}
+                disabled={!canRedo}
+                onClick={redo}
+                title={copy.topBar.redoTooltip}
+                aria-label={copy.topBar.redoTooltip}
+              >
+                <Redo2 size={15} strokeWidth={2} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileExpanded((prev) => !prev)}
+              aria-expanded={mobileExpanded}
+              aria-controls="mobile-cinema-preview-body"
+              className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[36px] px-0 sm:px-2.5 py-0 text-xs font-semibold"
+              style={{ borderRadius: "var(--radius-sm)" }}
+              title={
+                mobileExpanded
+                  ? isId
+                    ? "Ciutkan pratinjau"
+                    : "Collapse inline preview"
+                  : isId
+                    ? "Tampilkan pratinjau"
+                    : "Expand inline preview"
+              }
+              aria-label={
+                mobileExpanded
+                  ? isId
+                    ? "Ciutkan pratinjau"
+                    : "Collapse inline preview"
+                  : isId
+                    ? "Tampilkan pratinjau"
+                    : "Expand inline preview"
+              }
+            >
+              {mobileExpanded ? (
+                <ChevronUp size={16} strokeWidth={2.1} />
+              ) : (
+                <ChevronDown size={16} strokeWidth={2.1} />
+              )}
+              <span className="hidden sm:inline">{expandLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFullscreen(true)}
+              className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[36px] px-0 sm:px-3 py-0 text-xs font-semibold"
+              style={{ borderRadius: "var(--radius-sm)" }}
+              title={previewLabel}
+              aria-label={isId ? "Buka pratinjau layar penuh" : "Open fullscreen preview"}
+            >
+              <Maximize2 size={15} strokeWidth={1.9} />
+              <span className="hidden sm:inline">{previewLabel}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Keeps the SINGLE <canvas id="studio-preview-canvas"> permanently mounted in DOM */}
+      <div
+        id="mobile-cinema-preview-body"
+        className="cinema-collapsible-body"
+        data-collapsed={isCollapsedOnMobile ? "true" : "false"}
+        aria-hidden={isCollapsedOnMobile || undefined}
+        inert={isCollapsedOnMobile ? true : undefined}
+      >
       {/* Recessed Cinema Well (elevates in-place to math-locked fullscreen modal without unmounting <canvas>) */}
       <div
         className={
           isFullscreenMounted
             ? "cinema-fullscreen-overlay motion-backdrop"
-            : "neu-inset p-4"
+            : "neu-inset p-3 sm:p-4"
         }
         data-phase={isFullscreenMounted ? fullscreenMount.phase : undefined}
         style={isFullscreenMounted ? undefined : { borderRadius: "var(--radius-lg)" }}
@@ -1237,7 +1517,10 @@ export function CinemaStage() {
             aria-label={copy.stage.exitFullscreen}
           >
             <Minimize2 size={15} strokeWidth={1.8} />
-            <span>{copy.stage.exitFullscreen} · Esc</span>
+            <span>
+              {copy.stage.exitFullscreen}
+              <span className="hidden sm:inline"> · Esc</span>
+            </span>
           </button>
         )}
 
@@ -1265,7 +1548,7 @@ export function CinemaStage() {
                 : draggingZone
                   ? "ns-resize"
                   : "pointer",
-              touchAction: "none",
+              touchAction: canvasTouchAction,
             }}
             aria-label={
               isFlyerMode && flyer
@@ -1411,8 +1694,7 @@ export function CinemaStage() {
                     <button
                       key={fmt}
                       type="button"
-                      className="neu-track-item font-mono-tabular text-xs font-semibold"
-                      style={{ minHeight: 32, padding: "4px 10px" }}
+                      className="neu-track-item font-mono-tabular text-xs font-semibold min-h-[40px] sm:min-h-[32px] px-2.5 py-1"
                       aria-pressed={flyer.format === fmt}
                       onClick={() => updateFlyerConfig({ format: fmt }, false)}
                     >
@@ -1424,12 +1706,8 @@ export function CinemaStage() {
                 <button
                   type="button"
                   onClick={() => setFullscreen((v) => !v)}
-                  className="neu-keycap shrink-0"
+                  className="neu-keycap shrink-0 w-11 h-11 min-h-[44px] sm:w-10 sm:h-10 sm:min-h-[40px] p-0"
                   style={{
-                    width: 40,
-                    height: 40,
-                    minHeight: 40,
-                    padding: 0,
                     borderRadius: "var(--radius-sm)",
                   }}
                   aria-label={fullscreen ? copy.stage.exitFullscreen : copy.stage.fullscreen}
@@ -1454,10 +1732,8 @@ export function CinemaStage() {
                     const prevSlide = carouselDeck.slides[activeCarouselIndex - 1];
                     if (prevSlide) selectCarouselSlide(prevSlide.id);
                   }}
-                  className="neu-keycap shrink-0 text-xs font-semibold"
+                  className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[40px] px-2.5 py-0"
                   style={{
-                    minHeight: 40,
-                    padding: "0 9px",
                     borderRadius: "var(--radius-sm)",
                   }}
                   aria-label={copy.carousel.prevSlideBtn}
@@ -1468,8 +1744,8 @@ export function CinemaStage() {
                 </button>
 
                 <div
-                  className="neu-raised-sm flex-1 min-w-0 overflow-hidden flex items-center justify-center gap-1.5 px-2 py-1"
-                  style={{ borderRadius: "var(--radius-sm)", minHeight: 40 }}
+                  className="neu-raised-sm flex-1 min-w-0 overflow-hidden flex items-center justify-center gap-1.5 px-2 py-1 min-h-[44px] sm:min-h-[40px]"
+                  style={{ borderRadius: "var(--radius-sm)" }}
                   aria-live="polite"
                   title={isSeamlessSplitOnActiveSlide ? copy.carousel.seamlessSplitHint : undefined}
                 >
@@ -1497,10 +1773,8 @@ export function CinemaStage() {
                     const nextSlide = carouselDeck.slides[activeCarouselIndex + 1];
                     if (nextSlide) selectCarouselSlide(nextSlide.id);
                   }}
-                  className="neu-keycap shrink-0 text-xs font-semibold"
+                  className="neu-keycap shrink-0 text-xs font-semibold min-h-[44px] sm:min-h-[40px] px-2.5 py-0"
                   style={{
-                    minHeight: 40,
-                    padding: "0 9px",
                     borderRadius: "var(--radius-sm)",
                   }}
                   aria-label={copy.carousel.nextSlideBtn}
@@ -1518,8 +1792,7 @@ export function CinemaStage() {
                     <button
                       key={fmt}
                       type="button"
-                      className="neu-track-item font-mono-tabular text-xs font-semibold"
-                      style={{ minHeight: 30, padding: "4px 10px" }}
+                      className="neu-track-item font-mono-tabular text-xs font-semibold min-h-[40px] sm:min-h-[30px] px-2.5 py-1"
                       aria-pressed={carouselDeck.previewFormat === fmt}
                       onClick={() => updateCarouselDeckConfig({ previewFormat: fmt })}
                     >
@@ -1541,12 +1814,8 @@ export function CinemaStage() {
                 <button
                   type="button"
                   onClick={() => setFullscreen((v) => !v)}
-                  className="neu-keycap shrink-0"
+                  className="neu-keycap shrink-0 w-11 h-11 min-h-[44px] sm:w-10 sm:h-10 sm:min-h-[40px] p-0"
                   style={{
-                    width: 40,
-                    height: 40,
-                    minHeight: 40,
-                    padding: 0,
                     borderRadius: "var(--radius-sm)",
                   }}
                   aria-label={fullscreen ? copy.stage.exitFullscreen : copy.stage.fullscreen}
@@ -1563,7 +1832,7 @@ export function CinemaStage() {
               {/* Quick S1..SN Slide Jump Pills inside Fullscreen Overlay */}
               {isFullscreenMounted && carouselDeck.slides.length > 0 && (
                 <div
-                  className="flex items-center justify-center gap-1 overflow-x-auto pt-0.5"
+                  className="oh-scroll-track flex items-center justify-start sm:justify-center gap-1 pt-0.5"
                   aria-label="Quick carousel slide jump"
                 >
                   {carouselDeck.slides.map((slide, idx) => {
@@ -1579,10 +1848,8 @@ export function CinemaStage() {
                           onClick={() => selectCarouselSlide(slide.id)}
                           aria-pressed={isActive}
                           title={`S${idx + 1}: ${slide.headlineText || copy.carousel.slideRoles[slide.role]}`}
-                          className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors"
+                          className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors h-9 min-w-[36px] sm:h-[26px] sm:min-w-0 px-2.5 sm:px-2"
                           style={{
-                            height: 26,
-                            padding: "0 8px",
                             borderRadius: "var(--radius-sm)",
                             background: isActive ? "var(--accent-primary)" : "var(--surface-recessed)",
                             color: isActive ? "#FFFFFF" : "var(--ink-secondary)",
@@ -1616,12 +1883,8 @@ export function CinemaStage() {
                 clearAudition();
                 togglePlayback();
               }}
-              className="neu-keycap-primary shrink-0"
+              className="neu-keycap-primary shrink-0 w-11 h-11 min-h-[44px] sm:w-[42px] sm:h-[42px] sm:min-h-[42px] p-0"
               style={{
-                width: 42,
-                height: 42,
-                minHeight: 42,
-                padding: 0,
                 borderRadius: "var(--radius-sm)",
               }}
               aria-label={isPlaying ? copy.stage.pause : copy.stage.play}
@@ -1635,8 +1898,8 @@ export function CinemaStage() {
             </button>
 
             <div
-              className="neu-raised-sm flex-1 flex items-center justify-center px-3 py-2"
-              style={{ borderRadius: "var(--radius-sm)", minHeight: 42 }}
+              className="neu-raised-sm flex-1 flex items-center justify-center px-3 py-2 min-h-[44px] sm:min-h-[42px]"
+              style={{ borderRadius: "var(--radius-sm)" }}
             >
               <span
                 className="font-mono-tabular text-sm font-semibold"
@@ -1661,12 +1924,8 @@ export function CinemaStage() {
             <button
               type="button"
               onClick={() => setMuted(!muted)}
-              className="neu-keycap shrink-0"
+              className="neu-keycap shrink-0 w-11 h-11 min-h-[44px] sm:w-10 sm:h-[42px] sm:min-h-[42px] p-0"
               style={{
-                width: 40,
-                height: 42,
-                minHeight: 42,
-                padding: 0,
                 borderRadius: "var(--radius-sm)",
               }}
               aria-label={muted ? copy.stage.unmute : copy.stage.mute}
@@ -1683,12 +1942,8 @@ export function CinemaStage() {
             <button
               type="button"
               onClick={() => setFullscreen((v) => !v)}
-              className="neu-keycap shrink-0"
+              className="neu-keycap shrink-0 w-11 h-11 min-h-[44px] sm:w-10 sm:h-[42px] sm:min-h-[42px] p-0"
               style={{
-                width: 40,
-                height: 42,
-                minHeight: 42,
-                padding: 0,
                 borderRadius: "var(--radius-sm)",
               }}
               aria-label={fullscreen ? copy.stage.exitFullscreen : copy.stage.fullscreen}
@@ -1752,8 +2007,7 @@ export function CinemaStage() {
                 }
               }}
               aria-label="Scrub video playhead"
-              className="neu-fader absolute inset-0 opacity-0 cursor-pointer"
-              style={{ height: 22, top: -4 }}
+              className="neu-fader absolute inset-x-0 opacity-0 cursor-pointer h-10 sm:h-[22px] -top-3 sm:-top-1"
             />
           </div>
 
@@ -1764,8 +2018,7 @@ export function CinemaStage() {
                 <button
                   key={ratio}
                   type="button"
-                  className="neu-track-item font-mono-tabular text-xs font-semibold"
-                  style={{ minHeight: 30, padding: "4px 8px" }}
+                  className="neu-track-item font-mono-tabular text-xs font-semibold min-h-[40px] sm:min-h-[30px] px-2 py-1"
                   aria-pressed={aspectRatio === ratio}
                   onClick={() => setAspectRatio(ratio)}
                 >
@@ -1780,8 +2033,7 @@ export function CinemaStage() {
                   <button
                     key={id}
                     type="button"
-                    className="neu-track-item font-mono-tabular text-xs font-semibold"
-                    style={{ minHeight: 30, padding: "4px 8px" }}
+                    className="neu-track-item font-mono-tabular text-xs font-semibold min-h-[40px] sm:min-h-[30px] px-2 py-1"
                     aria-pressed={project.activeHookId === id}
                     onClick={() => setActiveHookId(id)}
                   >
@@ -1793,8 +2045,7 @@ export function CinemaStage() {
 
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 36, padding: "5px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5"
               onClick={cycleCaptionSize}
               title={`${copy.stage.subtitles} (Off / S / M / L)`}
             >
@@ -1809,8 +2060,7 @@ export function CinemaStage() {
 
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 36, padding: "5px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5"
               aria-pressed={isKaraokeActive}
               data-active={isKaraokeActive}
               onClick={() => {
@@ -1829,8 +2079,7 @@ export function CinemaStage() {
 
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 36, padding: "5px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5"
               aria-pressed={safeZoneActive}
               data-active={safeZoneActive}
               onClick={toggleSafeZoneHud}
@@ -1853,7 +2102,7 @@ export function CinemaStage() {
             style={{ borderRadius: "var(--radius-md)", minHeight: 38 }}
             aria-label="Quick carousel slide jump"
           >
-            <div className="flex items-center gap-1 overflow-x-auto min-w-0">
+            <div className="oh-scroll-track flex items-center gap-1 min-w-0">
               {carouselDeck.slides.map((slide, idx) => {
                 const isActive = activeCarouselSlide?.id === slide.id;
                 const showSeam =
@@ -1867,10 +2116,8 @@ export function CinemaStage() {
                       onClick={() => selectCarouselSlide(slide.id)}
                       aria-pressed={isActive}
                       title={`S${idx + 1}: ${slide.headlineText || copy.carousel.slideRoles[slide.role]}`}
-                      className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors"
+                      className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors h-9 min-w-[36px] sm:h-[26px] sm:min-w-0 px-2.5 sm:px-2"
                       style={{
-                        height: 26,
-                        padding: "0 8px",
                         borderRadius: "var(--radius-sm)",
                         background: isActive ? "var(--accent-primary)" : "var(--surface-recessed)",
                         color: isActive ? "#FFFFFF" : "var(--ink-secondary)",
@@ -1909,7 +2156,7 @@ export function CinemaStage() {
             style={{ borderRadius: "var(--radius-md)", minHeight: 38 }}
             aria-label="Quick scene jump"
           >
-            <div className="flex items-center gap-1 overflow-x-auto min-w-0">
+            <div className="oh-scroll-track flex items-center gap-1 min-w-0">
               {effectiveScenes.map((scene, idx) => {
                 const isActive = activeSceneIdAtPlayhead === scene.id;
                 return (
@@ -1919,10 +2166,8 @@ export function CinemaStage() {
                     onClick={() => selectScene(scene.id, true)}
                     aria-pressed={isActive}
                     title={`S${idx + 1}: ${scene.headlineText || copy.beatRoles[scene.beatRole]}`}
-                    className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors"
+                    className="font-mono-tabular text-xs font-semibold shrink-0 cursor-pointer border transition-colors h-9 min-w-[36px] sm:h-[26px] sm:min-w-0 px-2.5 sm:px-2"
                     style={{
-                      height: 26,
-                      padding: "0 8px",
                       borderRadius: "var(--radius-sm)",
                       background: isActive ? "var(--accent-primary)" : "var(--surface-recessed)",
                       color: isActive ? "#FFFFFF" : "var(--ink-secondary)",
@@ -1938,10 +2183,8 @@ export function CinemaStage() {
             <button
               type="button"
               onClick={() => setMode("scenes")}
-              className="text-xs font-semibold shrink-0 cursor-pointer border transition-colors"
+              className="text-xs font-semibold shrink-0 cursor-pointer border transition-colors h-9 sm:h-[26px] px-2.5"
               style={{
-                height: 26,
-                padding: "0 10px",
                 borderRadius: "var(--radius-sm)",
                 background: "var(--surface-raised)",
                 color: "var(--accent-ink-on-soft)",
@@ -1954,6 +2197,11 @@ export function CinemaStage() {
           </div>
         )
       )}
+      </div>
     </aside>
+    {mobileFabElement && typeof document !== "undefined" && document.body
+      ? createPortal(mobileFabElement, document.body)
+      : mobileFabElement}
+    </>
   );
 }

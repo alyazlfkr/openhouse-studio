@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -9,18 +9,28 @@ import {
   Images,
   Loader2,
   Package,
+  Share2,
   Subtitles,
   XCircle,
 } from "lucide-react";
 import {
-  resolveAspectRatioDimensions,
+  REEL_EXPORT_QUALITIES,
+  resolveReelExportDimensions,
   type AspectRatioPreset,
+  type ReelExportQuality,
 } from "@revs/shared-types";
 import { formatFileSize, formatTimecode, getUiCopy } from "../lib/i18n.ts";
 import { useSlidingTrackIndicator } from "../lib/motion.ts";
+import { canNativeShareFiles } from "../lib/pwa.ts";
 import { useStudioStore } from "../store/studio-store.ts";
 
 const ASPECT_RATIO_OPTIONS: readonly AspectRatioPreset[] = ["9:16", "4:5", "16:9"];
+
+function buildShareProbeFile(file: { fileName: string; mimeType: string; blob: Blob }): File {
+  return new File([new Uint8Array(1)], file.fileName, {
+    type: file.mimeType || file.blob.type || "application/octet-stream",
+  });
+}
 
 export function ExportConsole() {
   const project = useStudioStore((s) => s.activeProject);
@@ -37,11 +47,13 @@ export function ExportConsole() {
   const downloadExportFile = useStudioStore((s) => s.downloadExportFile);
   const downloadAllExportFiles = useStudioStore((s) => s.downloadAllExportFiles);
   const downloadAllExportZip = useStudioStore((s) => s.downloadAllExportZip);
+  const shareExportFiles = useStudioStore((s) => s.shareExportFiles);
   const showToast = useStudioStore((s) => s.showToast);
   const setMode = useStudioStore((s) => s.setMode);
   const duplicateProjectAsKind = useStudioStore((s) => s.duplicateProjectAsKind);
   const setDrawer = useStudioStore((s) => s.setDrawer);
 
+  const [exportQuality, setExportQuality] = useState<ReelExportQuality>("1080p");
   const [includeMaster, setIncludeMaster] = useState(true);
   const [includeAbHooks, setIncludeAbHooks] = useState(project.enableAbHooks);
   const [includeCleanNoText, setIncludeCleanNoText] = useState(true);
@@ -76,9 +88,36 @@ export function ExportConsole() {
   const isId = uiLanguage === "id";
   const activeAspectRatio: AspectRatioPreset = project.aspectRatio ?? "9:16";
   const aspectTrackRef = useRef<HTMLDivElement | null>(null);
-  const aspectIndicator = useSlidingTrackIndicator(aspectTrackRef, activeAspectRatio);
-  const activeDims = resolveAspectRatioDimensions(activeAspectRatio);
+  const qualityTrackRef = useRef<HTMLDivElement | null>(null);
+  const aspectIndicator = useSlidingTrackIndicator(
+    aspectTrackRef,
+    `${activeAspectRatio}:${uiLanguage}`,
+  );
+  const qualityIndicator = useSlidingTrackIndicator(
+    qualityTrackRef,
+    `${exportQuality}:${uiLanguage}`,
+  );
+  const activeDims = resolveReelExportDimensions(activeAspectRatio, exportQuality);
   const resolutionLabel = `${activeDims.width}×${activeDims.height}`;
+
+  const renderedFiles = lastExportBundle?.files;
+  const { shareableFileNames, canShareAll } = useMemo(() => {
+    const supported = new Set<string>();
+    if (typeof File === "undefined" || !renderedFiles || renderedFiles.length === 0) {
+      return { shareableFileNames: supported, canShareAll: false };
+    }
+    const probes = renderedFiles.map((file) => {
+      const probe = buildShareProbeFile(file);
+      if (canNativeShareFiles([probe])) {
+        supported.add(file.fileName);
+      }
+      return probe;
+    });
+    return {
+      shareableFileNames: supported,
+      canShareAll: canNativeShareFiles(probes),
+    };
+  }, [renderedFiles]);
 
   const totalDurationMs =
     project.shots.length > 0
@@ -91,6 +130,8 @@ export function ExportConsole() {
   ]
     .filter(Boolean)
     .join("\n\n");
+  const shareTitle = project.name || project.propertySpec.title || copy.brandName;
+  const shareText = fullCaptionCopy || undefined;
 
   const handleCopyCaption = async () => {
     try {
@@ -123,6 +164,7 @@ export function ExportConsole() {
       includeCarousel9x16: false,
       includeCarouselPdf: false,
       preferredEncoder: "auto",
+      quality: exportQuality,
     });
   };
 
@@ -153,7 +195,7 @@ export function ExportConsole() {
             {eCopy.heading}
           </h1>
           <p className="text-base m-0" style={{ color: "var(--ink-secondary)" }}>
-            {eCopy.subtitle}
+            {eCopy.subtitle.replace("1080×1920", resolutionLabel)}
           </p>
         </div>
 
@@ -176,7 +218,7 @@ export function ExportConsole() {
       </header>
 
       {/* Main Export Card */}
-      <div className="neu-raised p-5 sm:p-7 space-y-6">
+      <div className="neu-raised p-4 sm:p-7 space-y-6">
         {/* Pre-Flight Readiness Bar */}
         <div
           className="grid grid-cols-1 md:grid-cols-3 gap-3 pb-6 border-b"
@@ -307,44 +349,99 @@ export function ExportConsole() {
           </button>
         </div>
 
-        {/* Video Format Selector + Resolution Strip */}
+        {/* Video Format & Export Quality Selectors */}
         <div
-          className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b"
+          className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-6 border-b"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <div className="space-y-1">
-            <span className="neu-label block">{eCopy.aspectFormatLabel}</span>
-            <span
-              className="font-mono-tabular text-xs font-semibold block"
-              style={{ color: "var(--ink-secondary)" }}
-            >
-              {activeAspectRatio} · {resolutionLabel} · 30 fps
-            </span>
-          </div>
-          <div
-            ref={aspectTrackRef}
-            className="neu-track neu-track--sliding flex-nowrap"
-            data-indicator-ready={aspectIndicator.ready}
-            role="group"
-            aria-label={eCopy.aspectFormatLabel}
-          >
-            <span
-              className="neu-track-indicator"
-              style={aspectIndicator.style}
-              aria-hidden="true"
-            />
-            {ASPECT_RATIO_OPTIONS.map((ratio) => (
-              <button
-                key={ratio}
-                type="button"
-                className="neu-track-item font-mono-tabular text-xs font-semibold"
-                style={{ minHeight: 36, padding: "6px 14px" }}
-                aria-pressed={activeAspectRatio === ratio}
-                onClick={() => setAspectRatio(ratio)}
+          {/* Aspect Ratio */}
+          <div className="flex flex-col gap-2.5 min-w-0">
+            <div className="space-y-1">
+              <span className="neu-label block">{eCopy.aspectFormatLabel}</span>
+              <span
+                className="font-mono-tabular text-xs font-semibold block"
+                style={{ color: "var(--ink-secondary)" }}
               >
-                {ratio}
-              </button>
-            ))}
+                {activeAspectRatio} · {resolutionLabel} · 30 fps
+              </span>
+            </div>
+            <div
+              ref={aspectTrackRef}
+              className="neu-track neu-track--sliding flex-nowrap self-start max-w-full"
+              data-indicator-ready={aspectIndicator.ready}
+              role="group"
+              aria-label={eCopy.aspectFormatLabel}
+            >
+              <span
+                className="neu-track-indicator"
+                style={aspectIndicator.style}
+                aria-hidden="true"
+              />
+              {ASPECT_RATIO_OPTIONS.map((ratio) => (
+                <button
+                  key={ratio}
+                  type="button"
+                  className="neu-track-item font-mono-tabular text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5"
+                  aria-pressed={activeAspectRatio === ratio}
+                  onClick={() => setAspectRatio(ratio)}
+                >
+                  {ratio}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Export Quality (1080p | Fast 720p) */}
+          <div className="flex flex-col gap-2.5 min-w-0 md:items-end">
+            <div className="space-y-1 md:text-right">
+              <span className="neu-label block">{eCopy.qualityLabel}</span>
+              <span
+                className="font-mono-tabular text-xs font-semibold block"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                {exportQuality === "720p" ? eCopy.quality720 : eCopy.quality1080} · {resolutionLabel}
+              </span>
+            </div>
+            <div
+              ref={qualityTrackRef}
+              className="neu-track neu-track--sliding flex-nowrap self-start md:self-end max-w-full"
+              data-indicator-ready={qualityIndicator.ready}
+              role="group"
+              aria-label={eCopy.qualityLabel}
+            >
+              <span
+                className="neu-track-indicator"
+                style={qualityIndicator.style}
+                aria-hidden="true"
+              />
+              {REEL_EXPORT_QUALITIES.map((quality) => {
+                const qualityDims = resolveReelExportDimensions(activeAspectRatio, quality);
+                const label = quality === "720p" ? eCopy.quality720 : eCopy.quality1080;
+                return (
+                  <button
+                    key={quality}
+                    type="button"
+                    className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-1.5"
+                    aria-pressed={exportQuality === quality}
+                    title={`${qualityDims.width}×${qualityDims.height}`}
+                    onClick={() => setExportQuality(quality)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <p
+              className="text-xs m-0 leading-snug md:text-right"
+              style={{
+                color:
+                  exportQuality === "720p"
+                    ? "var(--accent-primary)"
+                    : "var(--ink-faint)",
+              }}
+            >
+              {exportQuality === "720p" ? eCopy.quality720Hint : eCopy.quality1080Hint}
+            </p>
           </div>
         </div>
 
@@ -555,11 +652,11 @@ export function ExportConsole() {
 
       {/* Rendered Downloads Panel */}
       {lastExportBundle && lastExportBundle.files.length > 0 && (
-        <div className="neu-raised p-5 sm:p-7 space-y-5">
+        <div className="neu-raised p-4 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="neu-led neu-led--ready" aria-hidden="true" />
-              <div>
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="neu-led neu-led--ready shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
                 <h2 className="font-display text-xl font-semibold m-0">
                   {eCopy.readyToDownload} ({lastExportBundle.files.length})
                 </h2>
@@ -567,9 +664,25 @@ export function ExportConsole() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {canShareAll && (
+                <button
+                  type="button"
+                  className="neu-keycap min-h-[44px] sm:min-h-[36px]"
+                  title={eCopy.shareFileTooltip}
+                  onClick={() =>
+                    void shareExportFiles(lastExportBundle.files, {
+                      title: shareTitle,
+                      text: shareText,
+                    })
+                  }
+                >
+                  <Share2 size={15} />
+                  <span>{eCopy.shareAllBtn}</span>
+                </button>
+              )}
               <button
                 type="button"
-                className="neu-keycap"
+                className="neu-keycap min-h-[44px] sm:min-h-[36px]"
                 onClick={downloadAllExportFiles}
               >
                 <Download size={15} />
@@ -577,7 +690,7 @@ export function ExportConsole() {
               </button>
               <button
                 type="button"
-                className="neu-keycap-primary"
+                className="neu-keycap-primary min-h-[44px] sm:min-h-[36px]"
                 onClick={() => void downloadAllExportZip()}
               >
                 <Package size={16} />
@@ -590,13 +703,13 @@ export function ExportConsole() {
             {lastExportBundle.files.map((file, idx) => (
               <div
                 key={file.fileName}
-                className="neu-raised-sm motion-item-enter p-4 flex items-center justify-between gap-3"
+                className="neu-raised-sm motion-item-enter p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{
                   borderRadius: "var(--radius-md)",
                   animationDelay: `${Math.min(idx, 10) * 35}ms`,
                 }}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   {file.variant === "srt" ? (
                     <Subtitles size={18} className="shrink-0" style={{ color: "var(--accent-primary)" }} />
                   ) : file.variant === "caption" || file.variant === "carousel-pdf" ? (
@@ -619,14 +732,33 @@ export function ExportConsole() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="neu-keycap shrink-0"
-                  onClick={() => downloadExportFile(file)}
-                >
-                  <Download size={15} />
-                  <span>{eCopy.saveBtn}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {shareableFileNames.has(file.fileName) && (
+                    <button
+                      type="button"
+                      className="neu-keycap min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                      title={eCopy.shareFileTooltip}
+                      aria-label={`${eCopy.shareBtn} ${file.fileName}`}
+                      onClick={() =>
+                        void shareExportFiles([file], {
+                          title: shareTitle,
+                          text: shareText,
+                        })
+                      }
+                    >
+                      <Share2 size={15} />
+                      <span>{eCopy.shareBtn}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="neu-keycap min-h-[44px] sm:min-h-[36px] px-3 py-1.5"
+                    onClick={() => downloadExportFile(file)}
+                  >
+                    <Download size={15} />
+                    <span>{eCopy.saveBtn}</span>
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -634,7 +766,7 @@ export function ExportConsole() {
       )}
 
       {/* Social Caption & Hashtags Card */}
-      <div className="neu-raised p-5 sm:p-7 space-y-5">
+      <div className="neu-raised p-4 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             className="font-display text-xl font-semibold m-0"
@@ -691,7 +823,7 @@ export function ExportConsole() {
       </div>
 
       {/* Cross-Studio Card: Jump to Carousel & PDF Studio */}
-      <div className="neu-raised p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="neu-raised p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           <span
             className="neu-raised-sm flex items-center justify-center shrink-0"

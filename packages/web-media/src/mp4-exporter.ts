@@ -26,7 +26,9 @@ import {
   CAROUSEL_FORMAT_DIMENSIONS,
   ExportArtifactSummarySchema,
   FLYER_FORMAT_DIMENSIONS,
+  isReelExportQuality,
   resolveAspectRatioDimensions,
+  resolveReelExportDimensions,
   type BgmTrack,
   type CaptionCue,
   type CarouselSlide,
@@ -41,6 +43,7 @@ import {
   type MediaAsset,
   type PreferredEncoder,
   type ProjectState,
+  type ReelExportQuality,
   type RoomCategory,
   type Scene,
   type TimelineShot,
@@ -947,6 +950,58 @@ function disposeLoadedMedia(mediaByAssetId: Map<string, LoadedMediaEntry>): void
   }
 }
 
+export const DEFAULT_1080P_VIDEO_BITRATE_BPS = 6_000_000;
+export const DEFAULT_720P_VIDEO_BITRATE_BPS = 4_200_000;
+export const REEL_720P_BITRATE_RATIO = 0.7;
+const MEDIA_RECORDER_1080P_BITRATE_BPS = 5_000_000;
+const AVC_LEVEL_31_MAX_MACROBLOCKS = 3_600;
+const AVC_LEVEL_31_MAX_MB_PER_SEC = 108_000;
+const PIXELS_720P_MAX = 1280 * 720;
+
+/**
+ * Normalizes an optional reel export quality preset to `"1080p"` or `"720p"` (default `"1080p"`).
+ */
+export function resolveReelExportQuality(quality?: ReelExportQuality): ReelExportQuality {
+  return isReelExportQuality(quality) ? quality : "1080p";
+}
+
+/**
+ * Resolves the target H.264/AVC video bitrate (bps) for a reel export quality preset.
+ * Scales proportionally (`0.7x`) for `"720p"` (e.g. `4.2 Mbps` vs `6.0 Mbps` at `"1080p"`)
+ * so mobile MP4 files encode faster, consume less memory, and share cleanly over WhatsApp.
+ */
+export function resolveReelVideoBitrate(
+  quality: ReelExportQuality = "1080p",
+  base1080pBitrateBps: number = DEFAULT_1080P_VIDEO_BITRATE_BPS,
+): number {
+  const safeQuality = resolveReelExportQuality(quality);
+  const safeBase =
+    Number.isFinite(base1080pBitrateBps) && base1080pBitrateBps > 0
+      ? base1080pBitrateBps
+      : DEFAULT_1080P_VIDEO_BITRATE_BPS;
+  return safeQuality === "720p"
+    ? Math.round(safeBase * REEL_720P_BITRATE_RATIO)
+    : Math.round(safeBase);
+}
+
+function supportsAvcLevel31(width: number, height: number, fps: number): boolean {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    !Number.isFinite(fps) ||
+    width <= 0 ||
+    height <= 0 ||
+    fps <= 0
+  ) {
+    return false;
+  }
+  const macroblocks = Math.ceil(width / 16) * Math.ceil(height / 16);
+  return (
+    macroblocks <= AVC_LEVEL_31_MAX_MACROBLOCKS &&
+    macroblocks * fps <= AVC_LEVEL_31_MAX_MB_PER_SEC
+  );
+}
+
 const AVC_CANDIDATE_PROFILES: readonly { codec: string; bitrate: number }[] = [
   { codec: "avc1.64002a", bitrate: 6_000_000 }, // High Profile Level 4.2
   { codec: "avc1.640032", bitrate: 6_000_000 }, // High Profile Level 5.0
@@ -957,12 +1012,39 @@ const AVC_CANDIDATE_PROFILES: readonly { codec: string; bitrate: number }[] = [
   { codec: "avc1.420028", bitrate: 4_500_000 }, // Baseline Profile Level 4.0
 ];
 
+const AVC_720P_CANDIDATE_PROFILES: readonly { codec: string; bitrate: number }[] = [
+  { codec: "avc1.64001f", bitrate: 6_000_000 }, // High Profile Level 3.1 (native 720p@30fps)
+  { codec: "avc1.640028", bitrate: 6_000_000 }, // High Profile Level 4.0
+  { codec: "avc1.640029", bitrate: 6_000_000 }, // High Profile Level 4.1
+  { codec: "avc1.64002a", bitrate: 6_000_000 }, // High Profile Level 4.2
+  { codec: "avc1.640032", bitrate: 6_000_000 }, // High Profile Level 5.0
+  { codec: "avc1.4d001f", bitrate: 5_500_000 }, // Main Profile Level 3.1
+  { codec: "avc1.4d0028", bitrate: 5_500_000 }, // Main Profile Level 4.0
+  { codec: "avc1.4d002a", bitrate: 5_500_000 }, // Main Profile Level 4.2
+  { codec: "avc1.42e01f", bitrate: 5_000_000 }, // Constrained Baseline Level 3.1
+  { codec: "avc1.42e02a", bitrate: 5_000_000 }, // Constrained Baseline Level 4.2
+  { codec: "avc1.42001f", bitrate: 4_500_000 }, // Baseline Profile Level 3.1
+  { codec: "avc1.420028", bitrate: 4_500_000 }, // Baseline Profile Level 4.0
+];
+
 export async function selectSupportedAvcConfig(
   width: number,
   height: number,
   fps: number,
   preferredEncoder: PreferredEncoder = "auto",
+  quality?: ReelExportQuality,
 ): Promise<VideoEncoderConfig> {
+  const effectiveQuality: ReelExportQuality =
+    quality !== undefined
+      ? resolveReelExportQuality(quality)
+      : width * height <= PIXELS_720P_MAX
+        ? "720p"
+        : "1080p";
+  const profiles =
+    effectiveQuality === "720p" && supportsAvcLevel31(width, height, fps)
+      ? AVC_720P_CANDIDATE_PROFILES
+      : AVC_CANDIDATE_PROFILES;
+
   const accelOrder: readonly HardwareAcceleration[] =
     preferredEncoder === "software"
       ? ["prefer-software"]
@@ -972,12 +1054,12 @@ export async function selectSupportedAvcConfig(
 
   const candidates: VideoEncoderConfig[] = [];
   for (const hardwareAcceleration of accelOrder) {
-    for (const profile of AVC_CANDIDATE_PROFILES) {
+    for (const profile of profiles) {
       candidates.push({
         codec: profile.codec,
         width,
         height,
-        bitrate: profile.bitrate,
+        bitrate: resolveReelVideoBitrate(effectiveQuality, profile.bitrate),
         framerate: fps,
         hardwareAcceleration,
         avc: { format: "avc" },
@@ -1010,6 +1092,8 @@ async function drawProjectFrameAtMs(params: {
   assetsById: Map<string, MediaAsset>;
   mediaByAssetId: Map<string, LoadedMediaEntry>;
   includeOverlays: boolean;
+  outputWidth?: number;
+  outputHeight?: number;
   logoImage?: CanvasImageSourceLike;
   agentPhotoImage?: CanvasImageSourceLike;
 }): Promise<void> {
@@ -1094,53 +1178,77 @@ async function drawProjectFrameAtMs(params: {
     activeScene && asset?.analysis?.safeZones
       ? asset.analysis.safeZones[activeScene.textZone]
       : undefined;
-  const { width, height } = resolveAspectRatioDimensions(project.aspectRatio);
+  // Render in logical 1080p aspect-ratio coordinates so fixed-px typography, watermark,
+  // captions, safe bounds, and transitions remain visually identical when scaled to 720p.
+  const { width: logicalWidth, height: logicalHeight } = resolveAspectRatioDimensions(
+    project.aspectRatio,
+  );
+  const outputWidth = params.outputWidth ?? logicalWidth;
+  const outputHeight = params.outputHeight ?? logicalHeight;
+  const needsScale = outputWidth !== logicalWidth || outputHeight !== logicalHeight;
 
-  renderStudioPreviewFrame(ctx, {
-    width,
-    height,
-    currentMs,
-    scene: activeScene,
-    sceneStartMs: activeSceneBound?.startMs ?? 0,
-    sceneDurationMs: activeSceneBound
-      ? Math.max(1, activeSceneBound.endMs - activeSceneBound.startMs)
-      : activeScene?.durationMs,
-    brandKit: project.brandKit,
-    lookId: project.lookId,
-    colorGrade: project.colorGrade,
-    fitMode: activeShot?.fitMode,
-    isFloorplan: asset?.inferredCategory === "floorplan",
-    propertySpec: project.propertySpec,
-    captionCues: project.captionCues,
-    captionSize: project.captionSize,
-    captionStyle: project.captionStyle ?? "karaoke",
-    safeZonePlatform: "none",
-    safeZoneMetric,
-    cleanNoText: !includeOverlays,
-    logoImage,
-    agentPhotoImage,
-    mediaSource: loadedMedia
-      ? (loadedMedia.element as unknown as CanvasImageSourceLike)
-      : null,
-    mediaWidth: loadedMedia?.width ?? asset?.width,
-    mediaHeight: loadedMedia?.height ?? asset?.height,
-    kenBurnsMove: activeShot?.kenBurns ?? "push-in",
-    kenBurnsProgress: shotProgress,
-    focalPoint: activeShot?.focalPoint ?? asset?.analysis?.focalPoint ?? { x: 0.5, y: 0.5 },
-    punchIn: activeShot?.punchIn ?? 1,
-    outgoingMediaSource,
-    outgoingMediaWidth,
-    outgoingMediaHeight,
-    outgoingKenBurnsMove,
-    outgoingKenBurnsProgress,
-    outgoingFocalPoint,
-    outgoingPunchIn,
-    transitionStyle,
-    transitionProgress,
-    placeholderTitle: project.propertySpec.title || project.name,
-    placeholderRoomLabel: asset?.inferredCategory,
-    backdropDominantHex: asset?.analysis?.dominantHex,
-  });
+  if (needsScale) {
+    ctx.save();
+    if ("imageSmoothingEnabled" in ctx) {
+      (ctx as unknown as CanvasRenderingContext2D).imageSmoothingEnabled = true;
+    }
+    if ("imageSmoothingQuality" in ctx) {
+      (ctx as unknown as CanvasRenderingContext2D).imageSmoothingQuality = "high";
+    }
+    ctx.scale(outputWidth / logicalWidth, outputHeight / logicalHeight);
+  }
+
+  try {
+    renderStudioPreviewFrame(ctx, {
+      width: logicalWidth,
+      height: logicalHeight,
+      currentMs,
+      scene: activeScene,
+      sceneStartMs: activeSceneBound?.startMs ?? 0,
+      sceneDurationMs: activeSceneBound
+        ? Math.max(1, activeSceneBound.endMs - activeSceneBound.startMs)
+        : activeScene?.durationMs,
+      brandKit: project.brandKit,
+      lookId: project.lookId,
+      colorGrade: project.colorGrade,
+      fitMode: activeShot?.fitMode,
+      isFloorplan: asset?.inferredCategory === "floorplan",
+      propertySpec: project.propertySpec,
+      captionCues: project.captionCues,
+      captionSize: project.captionSize,
+      captionStyle: project.captionStyle ?? "karaoke",
+      safeZonePlatform: "none",
+      safeZoneMetric,
+      cleanNoText: !includeOverlays,
+      logoImage,
+      agentPhotoImage,
+      mediaSource: loadedMedia
+        ? (loadedMedia.element as unknown as CanvasImageSourceLike)
+        : null,
+      mediaWidth: loadedMedia?.width ?? asset?.width,
+      mediaHeight: loadedMedia?.height ?? asset?.height,
+      kenBurnsMove: activeShot?.kenBurns ?? "push-in",
+      kenBurnsProgress: shotProgress,
+      focalPoint: activeShot?.focalPoint ?? asset?.analysis?.focalPoint ?? { x: 0.5, y: 0.5 },
+      punchIn: activeShot?.punchIn ?? 1,
+      outgoingMediaSource,
+      outgoingMediaWidth,
+      outgoingMediaHeight,
+      outgoingKenBurnsMove,
+      outgoingKenBurnsProgress,
+      outgoingFocalPoint,
+      outgoingPunchIn,
+      transitionStyle,
+      transitionProgress,
+      placeholderTitle: project.propertySpec.title || project.name,
+      placeholderRoomLabel: asset?.inferredCategory,
+      backdropDominantHex: asset?.analysis?.dominantHex,
+    });
+  } finally {
+    if (needsScale) {
+      ctx.restore();
+    }
+  }
 }
 
 async function encodeVariantWithWebCodecs(params: {
@@ -1154,10 +1262,12 @@ async function encodeVariantWithWebCodecs(params: {
   logoImage?: CanvasImageSourceLike;
   agentPhotoImage?: CanvasImageSourceLike;
   preferredEncoder?: PreferredEncoder;
+  quality?: ReelExportQuality;
   signal?: AbortSignal;
   onFrameProgress?: (fraction: number) => void;
 }): Promise<{ blob: Blob; encoderUsed: string }> {
-  const { width, height } = resolveAspectRatioDimensions(params.project.aspectRatio);
+  const exportQuality = resolveReelExportQuality(params.quality);
+  const { width, height } = resolveReelExportDimensions(params.project.aspectRatio, exportQuality);
   const fps = CANVAS_FPS;
   const frameDurationUs = Math.round(1_000_000 / fps);
   const totalFrames = Math.max(1, Math.ceil((params.totalDurationMs / 1000) * fps));
@@ -1182,6 +1292,7 @@ async function encodeVariantWithWebCodecs(params: {
     height,
     fps,
     params.preferredEncoder ?? "auto",
+    exportQuality,
   );
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
@@ -1280,6 +1391,8 @@ async function encodeVariantWithWebCodecs(params: {
         assetsById,
         mediaByAssetId: params.mediaByAssetId,
         includeOverlays: params.includeOverlays,
+        outputWidth: width,
+        outputHeight: height,
         logoImage: params.logoImage,
         agentPhotoImage: params.agentPhotoImage,
       });
@@ -1438,6 +1551,7 @@ async function encodeVariantWithMediaRecorder(params: {
   mediaByAssetId: Map<string, LoadedMediaEntry>;
   logoImage?: CanvasImageSourceLike;
   agentPhotoImage?: CanvasImageSourceLike;
+  quality?: ReelExportQuality;
   signal?: AbortSignal;
   onFrameProgress?: (fraction: number) => void;
 }): Promise<{ blob: Blob; encoderUsed: string }> {
@@ -1447,7 +1561,8 @@ async function encodeVariantWithMediaRecorder(params: {
     );
   }
 
-  const { width, height } = resolveAspectRatioDimensions(params.project.aspectRatio);
+  const exportQuality = resolveReelExportQuality(params.quality);
+  const { width, height } = resolveReelExportDimensions(params.project.aspectRatio, exportQuality);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -1489,21 +1604,41 @@ async function encodeVariantWithMediaRecorder(params: {
       }
     }
 
-    const preferredMimes = [
-      "video/mp4;codecs=avc1.64002a,mp4a.40.2",
-      "video/mp4;codecs=avc1.640032,mp4a.40.2",
-      "video/mp4;codecs=avc1.4d002a,mp4a.40.2",
-      "video/mp4;codecs=avc1.42E02A,mp4a.40.2",
-      "video/mp4",
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm",
-    ];
+    const preferredMimes =
+      exportQuality === "720p"
+        ? [
+            "video/mp4;codecs=avc1.64001f,mp4a.40.2",
+            "video/mp4;codecs=avc1.640028,mp4a.40.2",
+            "video/mp4;codecs=avc1.4d001f,mp4a.40.2",
+            "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+            "video/mp4;codecs=avc1.64002a,mp4a.40.2",
+            "video/mp4;codecs=avc1.640032,mp4a.40.2",
+            "video/mp4;codecs=avc1.4d002a,mp4a.40.2",
+            "video/mp4;codecs=avc1.42E02A,mp4a.40.2",
+            "video/mp4",
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm",
+          ]
+        : [
+            "video/mp4;codecs=avc1.64002a,mp4a.40.2",
+            "video/mp4;codecs=avc1.640032,mp4a.40.2",
+            "video/mp4;codecs=avc1.4d002a,mp4a.40.2",
+            "video/mp4;codecs=avc1.42E02A,mp4a.40.2",
+            "video/mp4",
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm",
+          ];
     chosenMime = preferredMimes.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
 
+    const videoBitsPerSecond = resolveReelVideoBitrate(
+      exportQuality,
+      MEDIA_RECORDER_1080P_BITRATE_BPS,
+    );
     const activeRecorder = new MediaRecorder(
       stream,
-      chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 5_000_000 } : undefined,
+      chosenMime ? { mimeType: chosenMime, videoBitsPerSecond } : undefined,
     );
     recorder = activeRecorder;
 
@@ -1558,6 +1693,8 @@ async function encodeVariantWithMediaRecorder(params: {
       assetsById,
       mediaByAssetId: params.mediaByAssetId,
       includeOverlays: params.includeOverlays,
+      outputWidth: width,
+      outputHeight: height,
       logoImage: params.logoImage,
       agentPhotoImage: params.agentPhotoImage,
     });
@@ -1591,6 +1728,8 @@ async function encodeVariantWithMediaRecorder(params: {
         assetsById,
         mediaByAssetId: params.mediaByAssetId,
         includeOverlays: params.includeOverlays,
+        outputWidth: width,
+        outputHeight: height,
         logoImage: params.logoImage,
         agentPhotoImage: params.agentPhotoImage,
       });
@@ -1640,10 +1779,14 @@ async function encodeVariantWithMediaRecorder(params: {
 }
 
 /**
- * Renders the settled 1080x1920 opening hero frame (`entranceProgress: 1`, `revealProgress: 1`,
+ * Renders the settled native 1080p opening hero frame (`1080x1920` for `9:16`,
+ * `1080x1350` for `4:5`, `1920x1080` for `16:9`; `entranceProgress: 1`, `revealProgress: 1`,
  * `textZone: "center"` inside Instagram's 4:5 profile grid safe zone `y: [285..1635]`,
  * `captionSize: "off"`, `safeZonePlatform: "none"`) and encodes it as a high-quality JPEG `Blob`
  * for `Cover-Poster.jpg`.
+ *
+ * Intentionally stays at crisp native 1080p even when video export uses `"720p"` Fast Reel mode,
+ * because a single still JPEG thumbnail adds negligible memory/encode cost.
  */
 export async function renderCoverPosterBlob(
   params: RenderCoverPosterBlobParams,
@@ -2519,9 +2662,16 @@ export async function renderFlyerExportFiles(
 }
 
 /**
- * 100% In-Browser `1080x1920` 30fps `.mp4` Exporter using `mp4-muxer` + WebCodecs
- * (`VideoEncoder` H.264 `avc1.640028` + `AudioEncoder` `mp4a.40.2`) + `@revs/canvas-compositor`,
- * with automatic `MediaRecorder` fallback on older browsers.
+ * 100% In-Browser 30fps `.mp4` Exporter supporting `"1080p"` (default) and mobile-friendly
+ * `"720p"` Fast Reel quality presets via `mp4-muxer` + WebCodecs (`VideoEncoder` H.264 AVC +
+ * `AudioEncoder` `mp4a.40.2`) + `@revs/canvas-compositor`, with automatic `MediaRecorder`
+ * fallback on older browsers.
+ *
+ * When `options.quality === "720p"`, frames are composited in logical 1080p coordinates under
+ * a uniform `2/3` canvas scale directly onto a 720p backing canvas (`720x1280`, `720x900`, or
+ * `1280x720`) so typography, watermarks, captions, safe zones, and transitions match 1080p
+ * identically while reducing RAM and encoding cost. Still exports (`Cover-Poster.jpg`,
+ * Carousel, Flyer) remain at crisp native 1080p resolution.
  *
  * Produces real downloadable `Blob`s for `Master-Ad.mp4`, `Hook-A/B/C.mp4`,
  * `Clean-NoText.mp4`, and `Caption-Sosmed.txt` entirely in browser memory.
@@ -2643,14 +2793,18 @@ export async function exportProjectBundleInBrowser(
     let flyer9x16Jpg: BrowserExportFile | undefined;
     let flyerPdf: BrowserExportFile | undefined;
 
-    const { width: exportWidth, height: exportHeight } = resolveAspectRatioDimensions(
+    const exportQuality = resolveReelExportQuality(options.quality);
+    const { width: exportWidth, height: exportHeight } = resolveReelExportDimensions(
       project.aspectRatio,
+      exportQuality,
     );
     let encoderUsed =
       jobs.length === 0
         ? "canvas2d"
         : useWebCodecs
-          ? "webcodecs-avc1.64002a+mp4a.40.2"
+          ? exportQuality === "720p"
+            ? "webcodecs-avc1.64001f+mp4a.40.2"
+            : "webcodecs-avc1.64002a+mp4a.40.2"
           : "mediarecorder-fallback";
     let maxDurationMs = 0;
 
@@ -2711,6 +2865,7 @@ export async function exportProjectBundleInBrowser(
         mediaByAssetId,
         logoImage,
         agentPhotoImage,
+        quality: exportQuality,
         signal,
         onFrameProgress: (fraction: number) => {
           emit(
@@ -2920,6 +3075,7 @@ export async function exportProjectBundleInBrowser(
       ...(flyer9x16Jpg ? { flyer9x16JpgPath: flyer9x16Jpg.fileName } : {}),
       ...(flyerPdf ? { flyerPdfPath: flyerPdf.fileName } : {}),
       encoderUsed,
+      ...(jobs.length > 0 ? { quality: exportQuality } : {}),
       durationMs: maxDurationMs,
       verified: files.length > 0 && files.every((f) => f.byteLength > 0),
     });

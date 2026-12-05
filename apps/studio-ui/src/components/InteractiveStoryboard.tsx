@@ -241,7 +241,7 @@ export function InteractiveStoryboard({
     setAssetDropSceneId(null);
   };
 
-  const cardWidth = compact ? 86 : 108;
+  const cardWidthClass = compact ? "w-[86px]" : "w-[132px] sm:w-[108px]";
 
   return (
     <div
@@ -251,10 +251,10 @@ export function InteractiveStoryboard({
     >
       {/* Top Director Bar: Summary + Quick Look Switcher + Shot Pacing + Hook A/B/C (!compact) */}
       {!compact && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold font-mono-tabular"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold font-mono-tabular max-w-full"
               style={{
                 background: "var(--surface-raised)",
                 border: "1px solid var(--border-subtle)",
@@ -273,7 +273,11 @@ export function InteractiveStoryboard({
             </span>
 
             {project.enableAbHooks && project.hookVariants.length > 0 && (
-              <div className="neu-track" role="group" aria-label="Opening hook version">
+              <div
+                className="neu-track max-w-full overflow-x-auto"
+                role="group"
+                aria-label="Opening hook version"
+              >
                 <span
                   className="text-xs font-semibold px-2"
                   style={{ color: "var(--ink-secondary)" }}
@@ -284,8 +288,8 @@ export function InteractiveStoryboard({
                   <button
                     key={id}
                     type="button"
-                    className="neu-track-item font-mono-tabular"
-                    style={{ minHeight: 30, padding: "4px 10px" }}
+                    className="neu-track-item font-mono-tabular min-h-[40px] min-w-[40px] sm:min-h-[30px] sm:min-w-0"
+                    style={{ padding: "4px 10px" }}
                     aria-pressed={project.activeHookId === id}
                     onClick={() => setActiveHookId(id)}
                   >
@@ -296,15 +300,19 @@ export function InteractiveStoryboard({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             {/* Quick Look Switcher: Atelier | Bento | Swiss */}
-            <div className="neu-track" role="group" aria-label="Quick visual look switcher">
+            <div
+              className="neu-track max-w-full overflow-x-auto"
+              role="group"
+              aria-label="Quick visual look switcher"
+            >
               {QUICK_LOOK_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  className="neu-track-item"
-                  style={{ minHeight: 30, padding: "4px 10px" }}
+                  className="neu-track-item min-h-[40px] sm:min-h-[30px]"
+                  style={{ padding: "4px 10px" }}
                   aria-pressed={project.lookId === opt.id}
                   onClick={() => {
                     setLookId(opt.id);
@@ -320,14 +328,18 @@ export function InteractiveStoryboard({
             </div>
 
             {/* Shot Pacing Switch: Calm | Balanced | Fast */}
-            <div className="neu-track" role="group" aria-label={copy.scenes.pacingLabel}>
+            <div
+              className="neu-track max-w-full overflow-x-auto"
+              role="group"
+              aria-label={copy.scenes.pacingLabel}
+            >
               {pacingOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   title={opt.title}
-                  className="neu-track-item"
-                  style={{ minHeight: 30, padding: "4px 10px" }}
+                  className="neu-track-item min-h-[40px] sm:min-h-[30px]"
+                  style={{ padding: "4px 10px" }}
                   aria-pressed={scenePacingMode === opt.id}
                   onClick={() => setScenePacingMode(opt.id)}
                 >
@@ -415,9 +427,8 @@ export function InteractiveStoryboard({
           return (
             <div
               key={scene.id}
-              className="relative shrink-0 flex flex-col items-stretch"
+              className={`group relative shrink-0 flex flex-col items-stretch ${cardWidthClass}`}
               style={{
-                width: cardWidth,
                 opacity: isBeingDragged ? 0.45 : 1,
                 transform: isSelected ? "translateY(-2px)" : "translateY(0)",
                 transition: "transform 180ms var(--ease-out), opacity 150ms ease",
@@ -735,8 +746,8 @@ export function InteractiveStoryboard({
                   </>
                 )}
 
-                {/* Centered Replay Button on Active Card (when hovered & not scrubbing multi-shot text) */}
-                {isSelected && isHovered && !isAssetDropTarget && !isScrubbingThis && (
+                {/* Centered Replay Button on Active Card (visible on touch/<sm, hover/focus on sm+) */}
+                {isSelected && !isAssetDropTarget && !isScrubbingThis && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -745,10 +756,16 @@ export function InteractiveStoryboard({
                     }}
                     aria-label={`Replay Scene ${idx + 1} preview`}
                     title="Replay scene preview"
-                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center rounded-full cursor-pointer border-0 transition-transform hover:scale-105"
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center rounded-full cursor-pointer border-0 transition-all hover:scale-105 min-w-[40px] min-h-[40px] w-10 h-10 ${
+                      compact
+                        ? "sm:min-w-[30px] sm:min-h-[30px] sm:w-[30px] sm:h-[30px]"
+                        : "sm:min-w-[34px] sm:min-h-[34px] sm:w-[34px] sm:h-[34px]"
+                    } ${
+                      isHovered
+                        ? "opacity-100 pointer-events-auto"
+                        : "opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:focus-visible:opacity-100 sm:focus-visible:pointer-events-auto"
+                    }`}
                     style={{
-                      width: compact ? 30 : 34,
-                      height: compact ? 30 : 34,
                       background: "rgba(24, 24, 27, 0.78)",
                       color: "#FFFFFF",
                       boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
@@ -900,23 +917,22 @@ export function InteractiveStoryboard({
                 </div>
               )}
 
-              {/* Quick Action Bar on Active or Hovered Card (!compact) */}
+              {/* Quick Action Bar (visible on touch/<sm; active, hovered, or focused on sm+) */}
               {!compact && (
                 <div
-                  className="flex items-center justify-between gap-1 mt-1 px-0.5 transition-opacity"
-                  style={{
-                    opacity: isSelected || isHovered ? 1 : 0,
-                    pointerEvents: isSelected || isHovered ? "auto" : "none",
-                  }}
+                  className={`flex items-center justify-between gap-1 mt-1 px-0.5 transition-opacity ${
+                    isSelected || isHovered
+                      ? "opacity-100 pointer-events-auto"
+                      : "opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:focus-within:opacity-100 sm:focus-within:pointer-events-auto"
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => duplicateScene(scene.id)}
                     aria-label={`Duplicate Scene ${idx + 1}`}
                     title="Duplicate scene"
-                    className="flex-1 flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors"
+                    className="flex-1 min-h-[40px] min-w-[40px] sm:min-h-[28px] sm:min-w-[32px] sm:h-[28px] flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors"
                     style={{
-                      height: 28,
                       background: "var(--surface-raised)",
                       borderColor: "var(--border-subtle)",
                       color: "var(--ink-secondary)",
@@ -933,9 +949,8 @@ export function InteractiveStoryboard({
                     }}
                     aria-label={`Swap clip for Scene ${idx + 1}`}
                     title="Swap clip"
-                    className="flex-1 flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors"
+                    className="flex-1 min-h-[40px] min-w-[40px] sm:min-h-[28px] sm:min-w-[32px] sm:h-[28px] flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors"
                     style={{
-                      height: 28,
                       background: "var(--surface-raised)",
                       borderColor: "var(--border-subtle)",
                       color: "var(--ink-secondary)",
@@ -950,9 +965,8 @@ export function InteractiveStoryboard({
                     onClick={() => removeScene(scene.id)}
                     aria-label={`Delete Scene ${idx + 1}`}
                     title="Delete scene"
-                    className="flex-1 flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex-1 min-h-[40px] min-w-[40px] sm:min-h-[28px] sm:min-w-[32px] sm:h-[28px] flex items-center justify-center rounded-[8px] cursor-pointer border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{
-                      height: 28,
                       background: "var(--surface-raised)",
                       borderColor: "var(--border-subtle)",
                       color: "var(--led-danger)",
@@ -972,9 +986,8 @@ export function InteractiveStoryboard({
           onClick={addScene}
           aria-label="Add new scene"
           title="Add scene"
-          className="shrink-0 aspect-[9/16] rounded-[12px] flex flex-col items-center justify-center gap-1.5 cursor-pointer border-2 border-dashed transition-colors hover:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-1"
+          className={`shrink-0 aspect-[9/16] rounded-[12px] flex flex-col items-center justify-center gap-1.5 cursor-pointer border-2 border-dashed transition-colors hover:border-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-1 ${cardWidthClass}`}
           style={{
-            width: cardWidth,
             background: "var(--surface-raised)",
             borderColor: "var(--border-input)",
             color: "var(--ink-secondary)",

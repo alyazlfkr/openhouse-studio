@@ -90,14 +90,14 @@ export function ProjectsDrawer() {
         onClick={() => setDrawer(null)}
       />
       <aside
-        className="neu-drawer neu-drawer--left motion-drawer-left space-y-6"
+        className="neu-drawer neu-drawer--left motion-drawer-left overscroll-contain space-y-5 sm:space-y-6"
         data-phase={phase}
         role="dialog"
         aria-modal="true"
         aria-labelledby="projects-drawer-title"
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h2
               id="projects-drawer-title"
               className="font-display text-xl font-semibold m-0"
@@ -111,8 +111,7 @@ export function ProjectsDrawer() {
           </div>
           <button
             type="button"
-            className="neu-keycap"
-            style={{ minHeight: 38, padding: "6px 10px" }}
+            className="neu-keycap shrink-0 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[38px] px-2.5 py-1.5"
             onClick={() => setDrawer(null)}
             aria-label={pCopy.closeBtn}
           >
@@ -121,11 +120,10 @@ export function ProjectsDrawer() {
         </div>
 
         <div className="space-y-2.5">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
               type="button"
-              className="neu-keycap-primary text-xs font-semibold"
-              style={{ minHeight: 42, padding: "8px 8px" }}
+              className="neu-keycap-primary text-xs font-semibold min-h-[44px] sm:min-h-[42px] px-3 sm:px-2 py-2"
               onClick={() => void createNewReelProject()}
             >
               <Plus size={14} strokeWidth={2.2} className="shrink-0" />
@@ -133,8 +131,7 @@ export function ProjectsDrawer() {
             </button>
             <button
               type="button"
-              className="neu-keycap-primary text-xs font-semibold"
-              style={{ minHeight: 42, padding: "8px 8px" }}
+              className="neu-keycap-primary text-xs font-semibold min-h-[44px] sm:min-h-[42px] px-3 sm:px-2 py-2"
               onClick={() => void createNewCarouselProject()}
             >
               <Plus size={14} strokeWidth={2.2} className="shrink-0" />
@@ -142,8 +139,7 @@ export function ProjectsDrawer() {
             </button>
             <button
               type="button"
-              className="neu-keycap-primary text-xs font-semibold"
-              style={{ minHeight: 42, padding: "8px 8px" }}
+              className="neu-keycap-primary text-xs font-semibold min-h-[44px] sm:min-h-[42px] px-3 sm:px-2 py-2"
               title={pCopy.newFlyer}
               onClick={() => {
                 void createNewFlyerProject();
@@ -158,38 +154,34 @@ export function ProjectsDrawer() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5"
               onClick={() => void loadDemoProject(activeProject.locale, "reel")}
             >
-              <Sparkles size={14} strokeWidth={1.8} style={{ color: "var(--accent-primary)" }} />
+              <Sparkles size={14} strokeWidth={1.8} className="shrink-0" style={{ color: "var(--accent-primary)" }} />
               <span className="truncate">{pCopy.tryDemoReelBtn}</span>
             </button>
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5"
               onClick={() => void loadDemoProject(activeProject.locale, "carousel")}
             >
-              <Images size={14} strokeWidth={1.8} style={{ color: "var(--accent-primary)" }} />
+              <Images size={14} strokeWidth={1.8} className="shrink-0" style={{ color: "var(--accent-primary)" }} />
               <span className="truncate">{pCopy.tryDemoCarouselBtn}</span>
             </button>
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5"
               onClick={() => void loadDemoProject(activeProject.locale, "flyer")}
             >
-              <FileImage size={14} strokeWidth={1.8} style={{ color: "var(--accent-primary)" }} />
+              <FileImage size={14} strokeWidth={1.8} className="shrink-0" style={{ color: "var(--accent-primary)" }} />
               <span className="truncate">{pCopy.tryDemoFlyerBtn}</span>
             </button>
             <button
               type="button"
-              className="neu-keycap text-xs font-semibold"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5"
               onClick={() => importInputRef.current?.click()}
             >
-              <Upload size={14} strokeWidth={1.8} />
+              <Upload size={14} strokeWidth={1.8} className="shrink-0" />
               <span className="truncate">{pCopy.importJsonBtn}</span>
             </button>
             <input
@@ -223,8 +215,7 @@ export function ProjectsDrawer() {
               <button
                 key={tab.id}
                 type="button"
-                className="neu-track-item flex-auto text-xs font-semibold"
-                style={{ minHeight: 32, padding: "4px 8px" }}
+                className="neu-track-item flex-auto text-xs font-semibold min-h-[44px] sm:min-h-[32px] px-2 py-1"
                 aria-pressed={kindFilter === tab.id}
                 onClick={() => setKindFilter(tab.id)}
               >
@@ -234,7 +225,7 @@ export function ProjectsDrawer() {
           </div>
         </div>
 
-        <div className="space-y-3.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
+        <div className="space-y-3.5 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5">
           {filteredProjects.length === 0 ? (
             <p className="text-sm text-center py-8 m-0" style={{ color: "var(--ink-secondary)" }}>
               {pCopy.emptyState}
@@ -300,19 +291,17 @@ export function ProjectsDrawer() {
                           }
                         }}
                       />
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <button
                           type="button"
-                          className="neu-keycap text-xs font-semibold"
-                          style={{ minHeight: 34, padding: "4px 10px" }}
+                          className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1"
                           onClick={cancelRename}
                         >
                           <span>{pCopy.cancelBtn}</span>
                         </button>
                         <button
                           type="button"
-                          className="neu-keycap-primary text-xs font-semibold"
-                          style={{ minHeight: 34, padding: "4px 12px" }}
+                          className="neu-keycap-primary text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-3 py-1"
                           disabled={!draftName.trim()}
                           onClick={() => commitRename(summary.id)}
                         >
@@ -418,8 +407,7 @@ export function ProjectsDrawer() {
                   {/* Single Primary Edit CTA matching project kind */}
                   <button
                     type="button"
-                    className="neu-keycap w-full text-xs font-semibold"
-                    style={{ minHeight: 38, padding: "6px 12px" }}
+                    className="neu-keycap w-full text-xs font-semibold min-h-[44px] sm:min-h-[38px] px-3 py-1.5"
                     onClick={() => void openProjectInWorkspace(summary.id, kind)}
                   >
                     {kind === "carousel" ? (
@@ -446,8 +434,7 @@ export function ProjectsDrawer() {
                     {kind !== "reel" && (
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 9px" }}
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         onClick={() => void duplicateProjectAsKind(summary.id, "reel")}
                         title={pCopy.cloneAsReelBtn}
                         aria-label={`${pCopy.cloneAsReelBtn}: ${summary.name}`}
@@ -458,8 +445,7 @@ export function ProjectsDrawer() {
                     {kind !== "carousel" && (
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 9px" }}
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         onClick={() => void duplicateProjectAsKind(summary.id, "carousel")}
                         title={pCopy.cloneAsCarouselBtn}
                         aria-label={`${pCopy.cloneAsCarouselBtn}: ${summary.name}`}
@@ -470,8 +456,7 @@ export function ProjectsDrawer() {
                     {kind !== "flyer" && (
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 9px" }}
+                        className="neu-keycap min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] px-2.5 py-1.5"
                         onClick={() => void duplicateProjectAsKind(summary.id, "flyer")}
                         title={pCopy.cloneAsFlyerBtn}
                         aria-label={`${pCopy.cloneAsFlyerBtn}: ${summary.name}`}
@@ -481,8 +466,7 @@ export function ProjectsDrawer() {
                     )}
                     <button
                       type="button"
-                      className="neu-keycap text-xs font-semibold"
-                      style={{ minHeight: 34, padding: "5px 10px" }}
+                      className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5"
                       onClick={() =>
                         isRenaming
                           ? cancelRename()
@@ -496,8 +480,7 @@ export function ProjectsDrawer() {
                     </button>
                     <button
                       type="button"
-                      className="neu-keycap text-xs font-semibold"
-                      style={{ minHeight: 34, padding: "5px 10px" }}
+                      className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5"
                       onClick={() => void exportProjectBackup(summary.id)}
                       title={pCopy.exportJsonBtn}
                       aria-label={`${pCopy.exportJsonBtn}: ${summary.name}`}
@@ -507,8 +490,7 @@ export function ProjectsDrawer() {
                     </button>
                     <button
                       type="button"
-                      className="neu-keycap text-xs font-semibold"
-                      style={{ minHeight: 34, padding: "5px 10px" }}
+                      className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5"
                       onClick={() => void duplicateProject(summary.id)}
                     >
                       <Copy size={13} />
@@ -516,11 +498,9 @@ export function ProjectsDrawer() {
                     </button>
                     <button
                       type="button"
-                      className="neu-keycap text-xs font-semibold"
+                      className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5"
                       disabled={projects.length <= 1 || isCurrent}
                       style={{
-                        minHeight: 34,
-                        padding: "5px 10px",
                         color: "var(--led-danger)",
                       }}
                       onClick={() => void deleteProject(summary.id)}

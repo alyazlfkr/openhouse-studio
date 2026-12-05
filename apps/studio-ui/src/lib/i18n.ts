@@ -490,6 +490,17 @@ export interface UiCopy {
     carouselPdfLabel: string;
     carouselPdfDesc: string;
     downloadZipBtn: string;
+    shareBtn: string;
+    shareAllBtn: string;
+    shareFileTooltip: string;
+    sharedToast: string;
+    shareUnsupportedToast: string;
+    shareFailedToast: string;
+    qualityLabel: string;
+    quality1080: string;
+    quality720: string;
+    quality1080Hint: string;
+    quality720Hint: string;
   };
   stage: {
     play: string;
@@ -1341,6 +1352,18 @@ const EN_COPY: UiCopy = {
     carouselPdfLabel: "WhatsApp E-Brochure (PDF)",
     carouselPdfDesc: "Multi-page printable PDF brochure ready to send directly via WhatsApp.",
     downloadZipBtn: "Download ZIP",
+    shareBtn: "Share",
+    shareAllBtn: "Share All",
+    shareFileTooltip: "Share via your device share sheet",
+    sharedToast: "Shared successfully.",
+    shareUnsupportedToast:
+      "Native file sharing is not supported in this browser. Use Download instead.",
+    shareFailedToast: "Could not share files. Try downloading instead.",
+    qualityLabel: "Export Quality",
+    quality1080: "Full HD 1080p",
+    quality720: "Fast 720p",
+    quality1080Hint: "Crisp master resolution · Switch to Fast 720p on phones",
+    quality720Hint: "Faster on phones & lighter for WhatsApp",
   },
   stage: {
     play: "Play",
@@ -2193,6 +2216,18 @@ const ID_COPY: UiCopy = {
     carouselPdfLabel: "E-Brosur WhatsApp (PDF)",
     carouselPdfDesc: "Brosur PDF multi-halaman siap kirim langsung ke calon pembeli via WhatsApp.",
     downloadZipBtn: "Unduh ZIP",
+    shareBtn: "Bagikan",
+    shareAllBtn: "Bagikan Semua",
+    shareFileTooltip: "Bagikan lewat menu berbagi perangkat",
+    sharedToast: "Berhasil dibagikan.",
+    shareUnsupportedToast:
+      "Berbagi file langsung tidak didukung di browser ini. Gunakan tombol Unduh.",
+    shareFailedToast: "Gagal membagikan file. Coba unduh sebagai gantinya.",
+    qualityLabel: "Kualitas Ekspor",
+    quality1080: "Full HD 1080p",
+    quality720: "Cepat 720p",
+    quality1080Hint: "Resolusi master tajam · Pilih Cepat 720p di HP",
+    quality720Hint: "Lebih cepat di HP & lebih ringan untuk WhatsApp",
   },
   stage: {
     play: "Putar",

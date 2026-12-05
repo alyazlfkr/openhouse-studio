@@ -854,7 +854,7 @@ export function ScenesConsole() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 max-w-full min-w-0">
           <button
             type="button"
             className="neu-keycap"
@@ -881,7 +881,7 @@ export function ScenesConsole() {
 
       {/* 3-Tab Contextual Scene Inspector */}
       {activeScene ? (
-        <article className="neu-raised p-5 sm:p-6 space-y-5">
+        <article className="neu-raised p-4 sm:p-6 space-y-5">
           {/* Always-Visible Inspector Header + Inline Scene Duration Control */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -904,7 +904,7 @@ export function ScenesConsole() {
 
             {/* Inline Scene Duration Control (-0.5s, 1500..8000 slider, +0.5s, live readout) */}
             <div
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-[12px] min-w-0 max-w-full shrink"
+              className="flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-[12px] w-full sm:w-auto min-w-0 max-w-full shrink"
               style={{
                 background: "var(--surface-recessed)",
                 boxShadow: "var(--neu-inset)",
@@ -922,7 +922,7 @@ export function ScenesConsole() {
                 }
                 aria-label="Shorten scene by 0.5 seconds"
                 title="Shorten scene by 0.5s"
-                className="inline-flex items-center justify-center gap-0.5 min-h-[30px] px-2 rounded-[8px] text-xs font-semibold font-mono-tabular cursor-pointer border transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[30px] px-2 rounded-[8px] text-xs font-semibold font-mono-tabular shrink-0 cursor-pointer border transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   background: "var(--surface-raised)",
                   borderColor: "var(--border-subtle)",
@@ -944,7 +944,7 @@ export function ScenesConsole() {
                 onChange={(e) =>
                   resizeSceneDuration(activeScene.id, Number(e.target.value))
                 }
-                className="neu-fader w-24 sm:w-28 min-w-0 shrink"
+                className="neu-fader flex-1 min-w-[96px] sm:flex-none sm:w-28"
               />
 
               <button
@@ -958,7 +958,7 @@ export function ScenesConsole() {
                 }
                 aria-label="Extend scene by 0.5 seconds"
                 title="Extend scene by 0.5s"
-                className="inline-flex items-center justify-center gap-0.5 min-h-[30px] px-2 rounded-[8px] text-xs font-semibold font-mono-tabular cursor-pointer border transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[30px] px-2 rounded-[8px] text-xs font-semibold font-mono-tabular shrink-0 cursor-pointer border transition-colors hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   background: "var(--surface-raised)",
                   borderColor: "var(--border-subtle)",
@@ -970,7 +970,7 @@ export function ScenesConsole() {
               </button>
 
               <span
-                className="font-mono-tabular text-sm font-bold min-w-[42px] text-right"
+                className="font-mono-tabular text-sm font-bold min-w-[42px] text-right shrink-0"
                 style={{ color: "var(--ink-primary)" }}
               >
                 {formatDurationShort(sceneDurationMs)}
@@ -981,7 +981,7 @@ export function ScenesConsole() {
           {/* 3-Tab Segmented Inspector Bar */}
           <div
             ref={inspectorTrackRef}
-            className="neu-track neu-track--sliding w-full grid grid-cols-3"
+            className="neu-track neu-track--sliding w-full grid grid-cols-3 items-stretch"
             data-indicator-ready={inspectorIndicator.ready}
             role="tablist"
             aria-label="Scene inspector sections"
@@ -997,12 +997,11 @@ export function ScenesConsole() {
               role="tab"
               aria-selected={inspectorTab === "super"}
               aria-controls="inspector-panel-super"
-              className="neu-track-item w-full min-w-0"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-track-item w-full min-w-0 min-h-[44px] sm:min-h-[38px] px-1.5 sm:px-2.5 py-1.5 gap-1 sm:gap-[7px] text-xs sm:text-sm leading-tight whitespace-normal sm:whitespace-nowrap text-center"
               onClick={() => setInspectorTab("super")}
             >
-              <Type size={15} strokeWidth={1.9} className="shrink-0" />
-              <span className="truncate">{sCopy.tabSuper}</span>
+              <Type size={15} strokeWidth={1.9} className="hidden sm:block shrink-0" />
+              <span className="sm:truncate">{sCopy.tabSuper}</span>
             </button>
 
             <button
@@ -1011,12 +1010,11 @@ export function ScenesConsole() {
               role="tab"
               aria-selected={inspectorTab === "shots"}
               aria-controls="inspector-panel-shots"
-              className="neu-track-item w-full min-w-0"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-track-item w-full min-w-0 min-h-[44px] sm:min-h-[38px] px-1.5 sm:px-2.5 py-1.5 gap-1 sm:gap-[7px] text-xs sm:text-sm leading-tight whitespace-normal sm:whitespace-nowrap text-center"
               onClick={() => setInspectorTab("shots")}
             >
-              <Film size={15} strokeWidth={1.9} className="shrink-0" />
-              <span className="truncate">{sCopy.tabShots}</span>
+              <Film size={15} strokeWidth={1.9} className="hidden sm:block shrink-0" />
+              <span className="sm:truncate">{sCopy.tabShots}</span>
               <span
                 className="font-mono-tabular text-xs font-bold px-1.5 py-0.5 rounded-full shrink-0"
                 style={{
@@ -1040,12 +1038,11 @@ export function ScenesConsole() {
               role="tab"
               aria-selected={inspectorTab === "script"}
               aria-controls="inspector-panel-script"
-              className="neu-track-item w-full min-w-0"
-              style={{ minHeight: 38, padding: "6px 10px" }}
+              className="neu-track-item w-full min-w-0 min-h-[44px] sm:min-h-[38px] px-1.5 sm:px-2.5 py-1.5 gap-1 sm:gap-[7px] text-xs sm:text-sm leading-tight whitespace-normal sm:whitespace-nowrap text-center"
               onClick={() => setInspectorTab("script")}
             >
-              <Mic size={15} strokeWidth={1.9} className="shrink-0" />
-              <span className="truncate">{sCopy.tabScript}</span>
+              <Mic size={15} strokeWidth={1.9} className="hidden sm:block shrink-0" />
+              <span className="sm:truncate">{sCopy.tabScript}</span>
               {project.invalidationState.voiceStale && (
                 <span
                   className="neu-led neu-led--sm neu-led--caution shrink-0"
@@ -1078,11 +1075,8 @@ export function ScenesConsole() {
                     id="scene-color-grade-select"
                     value={activeColorGrade}
                     onChange={(e) => setColorGrade(e.target.value as ColorGradePreset)}
-                    className="neu-input text-xs font-semibold"
+                    className="neu-input text-base sm:text-xs font-semibold h-[44px] sm:h-[34px] min-h-[44px] sm:min-h-[34px] leading-[42px] sm:leading-[32px]"
                     style={{
-                      height: 34,
-                      minHeight: 34,
-                      lineHeight: "32px",
                       padding: "0 38px 0 10px",
                       width: "auto",
                       maxWidth: "100%",
@@ -1110,8 +1104,8 @@ export function ScenesConsole() {
                       <button
                         key={zoneId}
                         type="button"
-                        className="neu-track-item"
-                        style={{ minHeight: 30, padding: "4px 10px" }}
+                        className="neu-track-item min-h-[44px] sm:min-h-[30px]"
+                        style={{ padding: "4px 10px" }}
                         aria-pressed={activeScene.textZone === zoneId}
                         onClick={() => updateScene(activeScene.id, { textZone: zoneId })}
                       >
@@ -1221,7 +1215,7 @@ export function ScenesConsole() {
                           onClick={() =>
                             updateScene(activeScene.id, { specPairs: undefined })
                           }
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-[44px] sm:min-h-0 px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white"
                           style={{
                             background: "var(--surface-raised)",
                             borderColor: "var(--border-subtle)",
@@ -1240,7 +1234,7 @@ export function ScenesConsole() {
                               specPairs: [...effectiveSpecPairs, { label: "", value: "" }],
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 text-xs font-semibold min-h-[44px] sm:min-h-0 px-2.5 py-1.5 rounded-[9px] cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
                           style={{
                             background: "var(--accent-soft)",
                             borderColor: "rgba(217, 78, 40, 0.34)",
@@ -1257,13 +1251,13 @@ export function ScenesConsole() {
                       {effectiveSpecPairs.map((pair, rowIdx) => (
                         <div
                           key={`spec-row-${rowIdx}`}
-                          className="motion-item-enter grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2"
+                          className="motion-item-enter grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2"
                         >
                           <input
                             type="text"
                             aria-label={`Spec ${rowIdx + 1} label`}
-                            className="neu-input min-w-0"
-                            style={{ minHeight: 42, padding: "8px 12px" }}
+                            className="neu-input min-w-0 min-h-[44px] sm:min-h-[42px]"
+                            style={{ padding: "8px 12px" }}
                             value={pair.label}
                             placeholder="LT"
                             onChange={(e) => {
@@ -1276,8 +1270,8 @@ export function ScenesConsole() {
                           <input
                             type="text"
                             aria-label={`Spec ${rowIdx + 1} value`}
-                            className="neu-input min-w-0"
-                            style={{ minHeight: 42, padding: "8px 12px" }}
+                            className="neu-input min-w-0 min-h-[44px] sm:min-h-[42px]"
+                            style={{ padding: "8px 12px" }}
                             value={pair.value}
                             placeholder="420 m²"
                             onChange={(e) => {
@@ -1295,7 +1289,7 @@ export function ScenesConsole() {
                             }}
                             aria-label={`Remove spec row ${rowIdx + 1}`}
                             title="Remove spec row"
-                            className="inline-flex items-center justify-center min-w-[40px] min-h-[42px] rounded-[10px] cursor-pointer border transition-colors hover:bg-red-50 shrink-0"
+                            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[42px] rounded-[10px] cursor-pointer border transition-colors hover:bg-red-50 shrink-0"
                             style={{
                               background: "var(--surface-raised)",
                               borderColor: "var(--border-subtle)",
@@ -1636,7 +1630,7 @@ export function ScenesConsole() {
                   <button
                     type="button"
                     onClick={() => resetSceneShotsToAuto(activeScene.id)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-[10px] border-0 bg-transparent cursor-pointer transition-colors hover:bg-black/5"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[10px] border-0 bg-transparent cursor-pointer transition-colors hover:bg-black/5"
                     style={{ color: "var(--ink-secondary)" }}
                     title={sCopy.resetAutoBtn}
                   >
@@ -1821,7 +1815,7 @@ export function ScenesConsole() {
                                 e.stopPropagation();
                                 setSwapTargetShotId(shot.id);
                               }}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[32px] px-2.5 rounded-[9px] text-xs font-semibold cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[32px] px-2.5 rounded-[9px] text-xs font-semibold cursor-pointer border transition-colors hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed"
                               style={{
                                 background: "var(--surface-raised)",
                                 borderColor: "var(--border-subtle)",
@@ -1840,7 +1834,7 @@ export function ScenesConsole() {
                                 togglePinShot(shot.id);
                               }}
                               title={shot.pinned ? sCopy.pinnedLabel : sCopy.pinShotBtn}
-                              className="inline-flex items-center justify-center gap-1 min-h-[32px] px-2.5 rounded-[9px] text-xs font-semibold cursor-pointer border transition-colors"
+                              className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] px-2.5 rounded-[9px] text-xs font-semibold cursor-pointer border transition-colors"
                               style={{
                                 background: shot.pinned
                                   ? "var(--accent-soft)"
@@ -1866,7 +1860,7 @@ export function ScenesConsole() {
                                 }}
                                 aria-label={`Remove Shot ${shotIdx + 1}`}
                                 title="Remove shot"
-                                className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-[9px] text-xs cursor-pointer border transition-colors hover:bg-red-50"
+                                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-[9px] text-xs cursor-pointer border transition-colors hover:bg-red-50"
                                 style={{
                                   background: "var(--surface-raised)",
                                   borderColor: "var(--border-subtle)",
@@ -2048,8 +2042,8 @@ export function ScenesConsole() {
                       <button
                         type="button"
                         disabled={project.assets.length === 0}
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 12px" }}
+                        className="neu-keycap min-h-[44px] sm:min-h-[34px]"
+                        style={{ padding: "5px 12px" }}
                         onClick={() => setSwapTargetShotId(activeShot.id)}
                       >
                         <Layers size={14} strokeWidth={1.9} />
@@ -2058,8 +2052,8 @@ export function ScenesConsole() {
 
                       <button
                         type="button"
-                        className="neu-keycap"
-                        style={{ minHeight: 34, padding: "5px 12px" }}
+                        className="neu-keycap min-h-[44px] sm:min-h-[34px]"
+                        style={{ padding: "5px 12px" }}
                         aria-pressed={activeShot.pinned}
                         data-active={activeShot.pinned}
                         onClick={() => togglePinShot(activeShot.id)}
@@ -2085,8 +2079,8 @@ export function ScenesConsole() {
                             <button
                               key={moveId}
                               type="button"
-                              className="neu-keycap"
-                              style={{ minHeight: 36, padding: "6px 14px" }}
+                              className="neu-keycap min-h-[44px] sm:min-h-[36px]"
+                              style={{ padding: "6px 14px" }}
                               data-active={isActiveMove}
                               aria-pressed={isActiveMove}
                               onClick={() => {
@@ -2114,8 +2108,8 @@ export function ScenesConsole() {
                           <button
                             key={opt.id}
                             type="button"
-                            className="neu-track-item text-xs font-semibold"
-                            style={{ minHeight: 34, padding: "5px 12px" }}
+                            className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px]"
+                            style={{ padding: "5px 12px" }}
                             aria-pressed={effectiveActiveFitMode === opt.id}
                             onClick={() => updateShotFitMode(activeShot.id, opt.id)}
                           >
@@ -2154,8 +2148,8 @@ export function ScenesConsole() {
                         </span>
                         <button
                           type="button"
-                          className="neu-keycap text-xs font-semibold"
-                          style={{ minHeight: 30, padding: "4px 10px" }}
+                          className="neu-keycap text-xs font-semibold min-h-[44px] sm:min-h-[30px]"
+                          style={{ padding: "4px 10px" }}
                           onClick={() => updateShotFocalPoint(activeShot.id, undefined)}
                         >
                           <RotateCcw size={12} strokeWidth={2} />
@@ -2169,8 +2163,7 @@ export function ScenesConsole() {
                         role="application"
                         tabIndex={0}
                         aria-label={sCopy.focalPickerTitle}
-                        className="focal-picker-box aspect-[16/10] shrink-0"
-                        style={{ height: 168, maxWidth: "100%" }}
+                        className="focal-picker-box w-full max-w-[280px] aspect-[16/10]"
                         onPointerDown={(e) => {
                           if (e.button !== 0) return;
                           isDraggingFocalRef.current = true;
@@ -2227,7 +2220,7 @@ export function ScenesConsole() {
                       </div>
 
                       <p
-                        className="text-xs m-0 flex-1 min-w-[180px] leading-relaxed"
+                        className="text-xs m-0 flex-1 min-w-0 sm:min-w-[180px] leading-relaxed"
                         style={{ color: "var(--ink-secondary)" }}
                       >
                         {sCopy.focalPickerHint}
@@ -2317,7 +2310,7 @@ export function ScenesConsole() {
 
                     {project.invalidationState.voiceStale && (
                       <div
-                        className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold"
+                        className="inline-flex items-center gap-1 sm:gap-2 px-2.5 py-0 sm:py-1 rounded-full text-xs font-semibold"
                         style={{
                           background: "#FEF3E2",
                           color: "#92400E",
@@ -2325,13 +2318,13 @@ export function ScenesConsole() {
                         }}
                       >
                         <span
-                          className="neu-led neu-led--sm neu-led--caution"
+                          className="neu-led neu-led--sm neu-led--caution shrink-0"
                           aria-hidden="true"
                         />
                         <button
                           type="button"
                           onClick={() => setMode("audio")}
-                          className="inline-flex items-center gap-1 font-bold underline underline-offset-2 cursor-pointer border-0 bg-transparent p-0"
+                          className="inline-flex items-center gap-1 font-bold underline underline-offset-2 cursor-pointer border-0 bg-transparent min-h-[40px] sm:min-h-0 px-2 py-1.5 sm:p-0"
                           style={{ color: "#92400E" }}
                         >
                           <span>{sCopy.refreshVoiceBtn}</span>
@@ -2363,8 +2356,8 @@ export function ScenesConsole() {
                 >
                   <button
                     type="button"
-                    className="neu-track-item text-xs font-semibold"
-                    style={{ minHeight: 34, padding: "5px 12px" }}
+                    className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px]"
+                    style={{ padding: "5px 12px" }}
                     aria-pressed={activeCaptionStyle === "karaoke"}
                     onClick={() => setCaptionStyle("karaoke")}
                   >
@@ -2373,8 +2366,8 @@ export function ScenesConsole() {
                   </button>
                   <button
                     type="button"
-                    className="neu-track-item text-xs font-semibold"
-                    style={{ minHeight: 34, padding: "5px 12px" }}
+                    className="neu-track-item text-xs font-semibold min-h-[44px] sm:min-h-[34px]"
+                    style={{ padding: "5px 12px" }}
                     aria-pressed={activeCaptionStyle === "sentence"}
                     onClick={() => setCaptionStyle("sentence")}
                   >
@@ -2415,7 +2408,7 @@ export function ScenesConsole() {
                           <button
                             type="button"
                             data-active={isPhraseShotActive}
-                            className="phrase-pill"
+                            className="phrase-pill min-h-[44px] sm:min-h-[38px]"
                             style={{
                               borderColor: isPhraseShotActive ? theme.solid : undefined,
                             }}
@@ -2459,7 +2452,7 @@ export function ScenesConsole() {
                               type="button"
                               disabled={!canAddAnotherShot}
                               data-has-cut={hasCutHere}
-                              className="phrase-cut-btn"
+                              className="phrase-cut-btn min-w-[40px] h-[40px] sm:min-w-[30px] sm:h-[30px]"
                               title={
                                 hasCutHere
                                   ? "Cut switches shot here — click to add another cut"
@@ -2525,19 +2518,19 @@ export function ScenesConsole() {
               aria-modal="true"
               aria-label={`Swap clip for S${activeIdx + 1} Shot ${swapTargetShotIdx + 1}`}
               data-phase={swapModalMount.phase}
-              className={`${swapModalMount.phase === "open" ? "pointer-events-auto" : "pointer-events-none"} motion-modal w-[min(620px,calc(100vw-24px))] max-h-[82vh] overflow-y-auto neu-raised p-7 space-y-5`}
+              className={`${swapModalMount.phase === "open" ? "pointer-events-auto" : "pointer-events-none"} motion-modal w-[min(620px,calc(100vw-24px))] max-h-[82dvh] overflow-y-auto overscroll-contain neu-raised p-4 sm:p-7 space-y-5`}
               style={{ background: "var(--bg-chassis)" }}
             >
               <div className="flex items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-display text-xl font-semibold m-0">
                     {sCopy.swapClipBtn} · S{activeIdx + 1} / Shot {swapTargetShotIdx + 1}
                   </h3>
                 </div>
                 <button
                   type="button"
-                  className="neu-keycap"
-                  style={{ minHeight: 38, padding: "6px 10px" }}
+                  className="neu-keycap shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-0"
+                  style={{ padding: "6px 10px" }}
                   onClick={() => setSwapTargetShotId(null)}
                   aria-label="Close clip picker"
                 >
