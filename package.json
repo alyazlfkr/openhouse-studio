@@ -1,0 +1,75 @@
+{
+  "name": "openhouse-studio",
+  "version": "0.1.0",
+  "description": "OpenHouse Studio — 100% client-side real estate creative suite for producing vertical video reels, editorial carousel decks, multi-page PDF e-brochures, and single property flyers directly in the browser.",
+  "homepage": "https://github.com/alyazlfkr/openhouse-studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alyazlfkr/openhouse-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alyazlfkr/openhouse-studio/issues"
+  },
+  "keywords": [
+    "real-estate",
+    "video-studio",
+    "reels",
+    "carousel",
+    "flyer",
+    "webcodecs",
+    "mp4-muxer",
+    "pdf",
+    "canvas2d",
+    "indexeddb",
+    "byok",
+    "react",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace apps/studio-ui run dev",
+    "dev:web": "npm --workspace apps/studio-ui run dev",
+    "build": "npm --workspace apps/studio-ui run build",
+    "build:web-demo": "npm --workspace apps/studio-ui run build",
+    "preview": "npm --workspace apps/studio-ui run preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/outfit": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@google/genai": "^1.0.0",
+    "lucide-react": "^0.475.0",
+    "mp4-muxer": "^5.2.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.13.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}

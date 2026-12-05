@@ -1,0 +1,31 @@
+node_modules/
+dist/
+release/
+coverage/
+*.tsbuildinfo
+
+# Environment & local overrides
+.env
+.env.*
+!.env.example
+*.local
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Editor & IDE
+.vscode/
+.idea/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temporary directories
+*.log
+.tmp*/
+
+# Local agent skill assets
+.agent/

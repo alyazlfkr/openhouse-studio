@@ -1,0 +1,83 @@
+/*
+ * Self-Hosted Offline Typography Declarations (SIL Open Font License 1.1)
+ *
+ * Production builds bundle all 6 SIL OFL-1.1 font families as local `.woff2`
+ * assets via `@fontsource-variable/*` and `@fontsource/*` in
+ * `apps/studio-ui/src/lib/font-loader.ts` (zero external CDN requests).
+ *
+ * This stylesheet provides local-first fallback declarations and shared CSS
+ * tokens for standalone/headless environments and `@revs/canvas-compositor`.
+ */
+
+@font-face {
+  font-family: "Cormorant Variable";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: local("Cormorant Variable"), local("Cormorant"), local("Cormorant-SemiBold");
+}
+
+@font-face {
+  font-family: "Cormorant Variable";
+  font-style: italic;
+  font-weight: 300 700;
+  font-display: swap;
+  src: local("Cormorant Variable Italic"), local("Cormorant Italic"), local("Cormorant-SemiBoldItalic");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("Instrument Serif"), local("InstrumentSerif-Regular");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local("Instrument Serif Italic"), local("InstrumentSerif-Italic");
+}
+
+@font-face {
+  font-family: "Outfit Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local("Outfit Variable"), local("Outfit"), local("Outfit-Bold");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans Variable";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: local("Plus Jakarta Sans Variable"), local("Plus Jakarta Sans"), local("PlusJakartaSans-Regular");
+}
+
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: local("Space Grotesk Variable"), local("Space Grotesk"), local("SpaceGrotesk-Bold");
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: local("JetBrains Mono Variable"), local("JetBrains Mono"), local("JetBrainsMono-Regular");
+}
+
+:root {
+  --revs-font-serif: "Cormorant Variable", "Instrument Serif", Georgia, "Times New Roman", serif;
+  --revs-font-instrument: "Instrument Serif", "Cormorant Variable", Georgia, "Times New Roman", serif;
+  --revs-font-display: "Outfit Variable", "Outfit", "Plus Jakarta Sans Variable", -apple-system, sans-serif;
+  --revs-font-swiss: "Space Grotesk Variable", "Space Grotesk", "Outfit Variable", sans-serif;
+  --revs-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --revs-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
