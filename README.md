@@ -1,20 +1,23 @@
 <p align="center">
-  <img src="assets/brand/openhouse-logo.svg" alt="OpenHouse Studio logo" width="80" height="80" />
+  <a href="https://alyazlfkr.github.io/openhouse-studio/">
+    <img src="assets/brand/openhouse-social-preview.jpg" alt="OpenHouse Studio — Real estate Reels, Carousel E-Brochures &amp; Single Flyers right in your browser" width="100%" />
+  </a>
 </p>
 
 # OpenHouse Studio
 
-**100% Client-Side Real Estate Reel, Carousel & Flyer Studio** — MIT Licensed.
+**100% Client-Side Real Estate Reel, Carousel & Flyer Studio** — MIT Licensed. · [**Launch Live Web App →**](https://alyazlfkr.github.io/openhouse-studio/)
 
 Turn raw smartphone walkthrough clips, property photos, floorplans, and messy WhatsApp or brochure listing texts into studio-grade **Video Reels**, **Editorial Carousels & Multi-Page PDF E-Brochures**, and **Single-Page Property Flyers** — **directly in the browser** with **zero installation**, **zero server cost**, and **zero media uploads**.
 
 Built with a **Crisp Porcelain Soft-Tactile Design System** ([`design-system/MASTER.md`](./design-system/MASTER.md)), **WebCodecs + `mp4-muxer` + Isomorphic Canvas2D + IndexedDB v2 (`mediaBlobs`)**, **Multi-Provider BYOK AI Hub**, and a **100% offline deterministic zero-key mode**.
 
+[![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-C4411D.svg)](https://alyazlfkr.github.io/openhouse-studio/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803D.svg)](./LICENSE)
-[![Pure Client-Side Web](https://img.shields.io/badge/Runtime-100%25%20Browser%20Client--Side-C4411D.svg)](#monorepo-architecture)
+[![Pure Client-Side Web](https://img.shields.io/badge/Runtime-100%25%20Browser%20Client--Side-18181B.svg)](#monorepo-architecture)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 [![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
-[![WebCodecs + mp4-muxer](https://img.shields.io/badge/Export-WebCodecs%20%2B%20mp4--muxer-18181B.svg)](#three-pillar-creative-suite)
+[![WebCodecs + mp4-muxer](https://img.shields.io/badge/Export-WebCodecs%20%2B%20mp4--muxer-3F3F46.svg)](#three-pillar-creative-suite)
 
 ---
 
